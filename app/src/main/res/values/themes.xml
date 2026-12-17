@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Chỉ là theme của cửa sổ lúc khởi động.
+        Toàn bộ màu sắc giao diện nằm trong ui/theme/Theme.kt (DueSoonTheme).
+    -->
+    <style name="Theme.DueSoon" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

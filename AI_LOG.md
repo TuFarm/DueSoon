@@ -1,0 +1,49 @@
+# AI Usage Log – DueSoon
+
+Đề bài **bắt buộc** khai báo việc dùng AI; file này sẽ được đưa vào Appendix của report.
+Mỗi lần dùng AI (ChatGPT, Claude, Gemini, Copilot...), thêm **một dòng** vào bảng của mình.
+AI chỉ được dùng cho code và tìm tài liệu, **không** dùng cho report hay slide.
+
+Cột "Đã sửa / kiểm tra" ghi rõ mình đã chỉnh gì, test gì, hiểu gì. Thầy chấm chủ yếu ở cột này.
+
+## Nhóm (dùng chung)
+
+| Ngày | Công cụ | Dùng làm gì | File liên quan | Đã sửa / kiểm tra |
+|---|---|---|---|---|
+| 2026-12-17 | Claude Code | Dựng boilerplate từ tài liệu phân công: cấu hình Gradle, khung package, mẫu `example`, Room, interface Repository + Fake, khung server FastAPI; viết tài liệu `docs/` | Toàn bộ repo ban đầu | Build `assembleDebug` + 2 unit test pass; `pytest` server pass; chạy 2 lệnh kiểm tra "không XML" ra rỗng. Trí và Bảo cần review và giải thích lại được. Văn bản trong `docs/`, `README.md`, `AGENTS.md` do AI soạn, KHÔNG chép vào report/slide |
+
+## Tú
+
+| Ngày | Công cụ | Dùng làm gì | File liên quan | Đã sửa / kiểm tra |
+|---|---|---|---|---|
+| | | | | |
+
+## Toàn
+
+| Ngày | Công cụ | Dùng làm gì | File liên quan | Đã sửa / kiểm tra |
+|---|---|---|---|---|
+| | | | | |
+
+## Trí
+
+| Ngày | Công cụ | Dùng làm gì | File liên quan | Đã sửa / kiểm tra |
+|---|---|---|---|---|
+| | | | | |
+
+## Khôi
+
+| Ngày | Công cụ | Dùng làm gì | File liên quan | Đã sửa / kiểm tra |
+|---|---|---|---|---|
+| | | | | |
+
+## Đăng
+
+| Ngày | Công cụ | Dùng làm gì | File liên quan | Đã sửa / kiểm tra |
+|---|---|---|---|---|
+| | | | | |
+
+## Bảo
+
+| Ngày | Công cụ | Dùng làm gì | File liên quan | Đã sửa / kiểm tra |
+|---|---|---|---|---|
+| | | | | |

@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">DueSoon</string>
+
+    <!-- Điều hướng chính (NavigationSuiteScaffold) -->
+    <string name="nav_assignments">Bài tập</string>
+    <string name="nav_classes">Lớp học</string>
+    <string name="nav_settings">Cài đặt</string>
+
+    <!-- Chung -->
+    <string name="action_retry">Thử lại</string>
+    <string name="action_back">Quay lại</string>
+</resources>

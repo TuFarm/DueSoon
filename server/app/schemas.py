@@ -1,0 +1,82 @@
+"""Pydantic schemas = hình dạng JSON của API. PHẢI khớp với docs/API.md và DTO bên app
+(app/src/main/java/com/duesoon/data/remote/dto). Owner: Tú.
+"""
+from datetime import datetime
+
+from pydantic import BaseModel, EmailStr, Field
+
+
+# ---------- Auth ----------
+class RegisterRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=6)
+    display_name: str = Field(min_length=1, max_length=100)
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class UserOut(BaseModel):
+    id: str
+    email: EmailStr
+    display_name: str
+
+
+# ---------- Assignments ----------
+class AssignmentUpsert(BaseModel):
+    title: str = Field(min_length=1, max_length=100)
+    note: str = ""
+    due_at: datetime
+    course_id: str | None = None
+    updated_at: datetime
+
+
+class AssignmentOut(BaseModel):
+    id: str
+    title: str
+    note: str
+    due_at: datetime
+    course_id: str | None
+    owner_id: str
+    completed: bool  # trạng thái của NGƯỜI DÙNG HIỆN TẠI (từ assignment_status)
+    updated_at: datetime
+    deleted: bool
+
+
+class StatusUpdate(BaseModel):
+    completed: bool
+    updated_at: datetime
+
+
+# ---------- Courses ----------
+class CourseCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    code: str = Field(min_length=1, max_length=20)
+
+
+class JoinCourseRequest(BaseModel):
+    join_code: str = Field(min_length=6, max_length=6)
+
+
+class CourseOut(BaseModel):
+    id: str
+    name: str
+    code: str
+    join_code: str
+    is_owner: bool
+
+
+class MemberOut(BaseModel):
+    user_id: str
+    display_name: str
+    email: EmailStr
+    role: str
+    completed_count: int
+    total_count: int
