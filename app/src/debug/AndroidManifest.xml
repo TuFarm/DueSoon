@@ -2,6 +2,9 @@
 <!-- Chỉ bản debug: cho phép HTTP thường để gọi server FastAPI chạy local (http://10.0.2.2:8000). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- Chỉ dùng với FastAPI ở 10.0.2.2 trên máy ảo Android 17+. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
     <application
         android:usesCleartextTraffic="true"
         tools:ignore="UnusedAttribute" />
