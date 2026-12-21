@@ -8,6 +8,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
 import com.duesoon.assignments.AssignmentListRoute
 import com.duesoon.auth.LoginRoute
@@ -24,12 +25,15 @@ import com.duesoon.settings.SettingsRoute
  * TODO(Bảo + Toàn – tuần 3):
  * - startDestination = AssignmentList nếu đã có token (đọc từ TokenStore), ngược lại Login.
  * - LaunchedEffect thu SessionManager.events: gặp 401 -> navigate(Login) và xoá back stack.
- * TODO(Bảo + Khôi – tuần 4): deep link `duesoon://assignment/{id}` mở đúng bài.
  *
  * Owner: Bảo.
  */
 @Composable
-fun AppNavHost(navController: NavHostController = rememberNavController()) {
+fun AppNavHost(
+    navController: NavHostController = rememberNavController(),
+    darkTheme: Boolean = false,
+    onDarkThemeChange: (Boolean) -> Unit = {},
+) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val showNavigation = TopLevelDestination.entries.any { currentDestination.isOn(it) }
@@ -72,7 +76,11 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     onEditClick = { id -> navController.navigate(Editor(assignmentId = id)) },
                 )
             }
-            composable<Editor> {
+            composable<Editor>(
+                deepLinks = listOf(
+                    navDeepLink<Editor>(basePath = "duesoon://assignment/{assignmentId}"),
+                ),
+            ) {
                 EditorRoute(onDone = { navController.popBackStack() })
             }
             composable<Courses> {
@@ -92,6 +100,8 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
                     },
+                    darkTheme = darkTheme,
+                    onDarkThemeChange = onDarkThemeChange,
                 )
             }
         }

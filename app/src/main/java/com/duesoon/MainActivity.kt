@@ -1,12 +1,26 @@
 package com.duesoon
 
 import android.os.Bundle
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.preferencesDataStore
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.duesoon.navigation.AppNavHost
 import com.duesoon.ui.theme.DueSoonTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+private val Context.dueSoonPreferences by preferencesDataStore(name = "duesoon_preferences")
+private val DarkModeKey = booleanPreferencesKey("dark_mode")
 
 /**
  * Activity DUY NHẤT của app. Chỉ gọi `setContent {}`; mọi màn hình là hàm @Composable
@@ -21,9 +35,27 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            DueSoonTheme {
-                AppNavHost()
-            }
+            DueSoonRoot()
         }
+    }
+}
+
+@Composable
+private fun DueSoonRoot() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val darkMode by context.dueSoonPreferences.data
+        .map { preferences -> preferences[DarkModeKey] ?: false }
+        .collectAsStateWithLifecycle(initialValue = false)
+
+    DueSoonTheme(darkTheme = darkMode) {
+        AppNavHost(
+            darkTheme = darkMode,
+            onDarkThemeChange = { enabled ->
+                scope.launch {
+                    context.dueSoonPreferences.edit { preferences -> preferences[DarkModeKey] = enabled }
+                }
+            },
+        )
     }
 }

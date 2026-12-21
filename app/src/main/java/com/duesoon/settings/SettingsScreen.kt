@@ -1,61 +1,91 @@
 package com.duesoon.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.duesoon.ui.components.PlaceholderAction
-import com.duesoon.ui.components.PlaceholderContent
+import androidx.compose.ui.unit.dp
+import com.duesoon.R
+import com.duesoon.ui.components.DueSoonTopBar
 import com.duesoon.ui.theme.DueSoonTheme
 
-/**
- * Route của màn hình "Cài đặt" – PLACEHOLDER do boilerplate tạo.
- *
- * TODO(Đăng – tuần 3): SettingsViewModel + SettingsRepository (DataStore): Switch bật/tắt nhắc,
- * chọn giờ nhắc (TimePicker), nút đăng xuất có ConfirmDialog. Bật nhắc -> xin quyền
- * POST_NOTIFICATIONS (Android 13+) và lập lịch lại ReminderWorker.
- *
- * Làm theo mẫu trong package `example`: thêm `viewModel: SettingsViewModel = hiltViewModel()`,
- * thu `uiState` bằng `collectAsStateWithLifecycle()` rồi truyền xuống [SettingsScreen].
- * GIỮ NGUYÊN tên hàm và các tham số callback vì AppNavHost đang gọi.
- */
+/** Route wrapper for display preferences and the existing logout action. */
 @Composable
-fun SettingsRoute(onLoggedOut: () -> Unit) {
-    SettingsScreen(onLoggedOut = onLoggedOut)
+fun SettingsRoute(
+    onLoggedOut: () -> Unit,
+    darkTheme: Boolean = false,
+    onDarkThemeChange: (Boolean) -> Unit = {},
+) {
+    SettingsScreen(
+        onLoggedOut = onLoggedOut,
+        darkTheme = darkTheme,
+        onDarkThemeChange = onDarkThemeChange,
+    )
 }
 
-/** Screen stateless của "Cài đặt". Owner: Đăng. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Settings screen with a persistent app appearance control. */
 @Composable
-fun SettingsScreen(onLoggedOut: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    onLoggedOut: () -> Unit,
+    darkTheme: Boolean = false,
+    onDarkThemeChange: (Boolean) -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     Scaffold(
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text("Cài đặt") },
-            )
-        },
+        topBar = { DueSoonTopBar(title = stringResource(R.string.nav_settings)) },
     ) { innerPadding ->
-        PlaceholderContent(
-            title = "Cài đặt",
-            owner = "Đăng",
-            todo = "SettingsViewModel + SettingsRepository (DataStore): Switch bật/tắt nhắc, chọn giờ nhắc (TimePicker), nút đăng xuất có ConfirmDialog",
-            modifier = Modifier.padding(innerPadding),
-            actions = listOf(
-                PlaceholderAction("Đăng xuất (tạm)", onLoggedOut),
-            ),
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(innerPadding)
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_appearance_title),
+                style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_dark_mode_title)) },
+                supportingContent = { Text(stringResource(R.string.settings_dark_mode_summary)) },
+                trailingContent = {
+                    Switch(
+                        checked = darkTheme,
+                        onCheckedChange = onDarkThemeChange,
+                    )
+                },
+            )
+            HorizontalDivider()
+            TextButton(onClick = onLoggedOut) {
+                Text(stringResource(R.string.settings_logout))
+            }
+        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-private fun SettingsScreenPreview() {
-    DueSoonTheme {
+private fun SettingsScreenLightPreview() {
+    DueSoonTheme(darkTheme = false) {
         SettingsScreen(onLoggedOut = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 800)
+@Composable
+private fun SettingsScreenDarkPreview() {
+    DueSoonTheme(darkTheme = true) {
+        SettingsScreen(onLoggedOut = {}, darkTheme = true)
     }
 }

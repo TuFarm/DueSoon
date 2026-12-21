@@ -46,4 +46,6 @@ Cột "Đã sửa / kiểm tra" ghi rõ mình đã chỉnh gì, test gì, hiểu
 
 | Ngày | Công cụ | Dùng làm gì | File liên quan | Đã sửa / kiểm tra |
 |---|---|---|---|---|
+| 2026-12-20 | Codex + Stringers | Thiết kế lại màn hình danh sách bài tập theo Azure Fanfold, thích ứng sang Compose/Material 3 | `DESIGN.md`, `app/src/main/java/com/duesoon/assignments/*`, `app/src/main/java/com/duesoon/navigation/AppNavHost.kt`, `app/src/main/java/com/duesoon/settings/SettingsScreen.kt`, `app/src/main/java/com/duesoon/MainActivity.kt`, `app/src/main/java/com/duesoon/ui/theme/*`, `app/src/main/res/values/strings.xml` | Giữ add/edit, lọc, tìm kiếm, đánh dấu hoàn thành; thêm dark mode có công tắc và lưu tùy chọn, light mặc định; có preview portrait/landscape; `assembleDebug` pass. Bảo cần rà UI và giải thích luồng state. |
+| 2026-12-20 | Codex | Hoàn thiện tạo/tham gia lớp, chi tiết lớp, tiến độ thành viên và unit test join code / lỗi 404, 409 | `app/src/main/java/com/duesoon/courses/*`, `app/src/test/java/com/duesoon/courses/*`, `.gitignore` | Đã chạy `testDebugUnitTest assembleDebug` thành công; kiểm tra mã hợp lệ, lớp không tìm thấy, và đã là thành viên. Bảo cần rà luồng và giải thích cách xử lý lỗi. |
 | | | | | |

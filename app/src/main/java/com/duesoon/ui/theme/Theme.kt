@@ -61,7 +61,7 @@ private val DarkColors = darkColorScheme(
 /**
  * Theme gốc của DueSoon. Bọc toàn bộ UI trong MainActivity và trong mọi @Preview.
  *
- * @param darkTheme bật dark mode (mặc định theo hệ thống).
+ * @param darkTheme bật dark mode (mặc định theo giao diện hệ thống Android; mặc định mới là light).
  * @param dynamicColor dùng màu theo hình nền trên Android 12+ (mặc định tắt để giữ màu nhóm).
  *
  * Owner: Bảo.

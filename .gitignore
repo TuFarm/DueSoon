@@ -32,3 +32,10 @@ server/.env
 # ---------- Tài liệu nội bộ (Word) – nội dung đã chuyển vào docs/ ----------
 *.docx
 ~$*
+
+# Locally installed agent skills and their installer lockfile
+/.agents/skills/stringers/
+/skills-lock.json
+gradle/gradle-daemon-jvm.properties
+gradle/wrapper/gradle-wrapper.properties
+gradle.properties
