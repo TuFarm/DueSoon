@@ -23,7 +23,17 @@ Yêu cầu: Android Studio bản mới (hỗ trợ AGP 9.4), SDK Platform **37**
    ```
    Nếu báo lỗi Java, đặt `JAVA_HOME` tới JBR của Android Studio (ví dụ `C:\Program Files\Android\Android Studio\jbr`).
 
-App đang dùng **dữ liệu giả** (`FakeAssignmentRepository`, `FakeCourseRepository`), nên chạy được mà không cần server.
+#### Thử đăng nhập và đăng ký
+
+Bản debug mặc định gọi FastAPI ở `http://10.0.2.2:8000/` trên máy ảo. Khi gửi form lần đầu trên Android 17 trở lên, cấp quyền **Thiết bị ở gần** để app kết nối máy chủ cục bộ. Hai endpoint đăng nhập và đăng ký trong repo hiện trả HTTP 501.
+
+Để thử luồng xác thực khi chưa có backend, cài bản debug dùng API giả lập:
+
+```bash
+./gradlew -PuseFakeApi=true installDebug
+```
+
+Trên Windows, dùng `gradlew.bat -PuseFakeApi=true installDebug`. Bản demo cài riêng với ID `com.duesoon.fake`. Đăng ký bằng thông tin thử để vào app. Tài khoản giả chỉ tồn tại trong bộ nhớ của tiến trình. Dữ liệu bài tập và lớp học vẫn lấy từ `FakeAssignmentRepository` và `FakeCourseRepository`.
 
 ### Server
 ```bash

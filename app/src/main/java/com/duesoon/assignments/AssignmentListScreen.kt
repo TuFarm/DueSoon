@@ -1,443 +1,522 @@
 package com.duesoon.assignments
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.duesoon.R
-import com.duesoon.data.model.Assignment
-import com.duesoon.ui.components.DueSoonTopBar
-import com.duesoon.ui.components.EmptyState
-import com.duesoon.ui.components.LoadingBox
+import com.duesoon.data.model.Course
+import com.duesoon.data.repo.FakeAssignmentRepository
 import com.duesoon.ui.theme.DueSoonTheme
-import java.time.Duration
+import kotlinx.coroutines.delay
 import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-/** Collects assignment-list state and forwards UI actions to the ViewModel. */
+/**
+ * Route của màn hình "Bài tập": nối [ListViewModel] với bố cục thích ứng [AssignmentListDetail].
+ * Giữ nguyên chữ ký `onAddClick` và `onEditClick` cho `AppNavHost`, đồng thời hỗ trợ sẵn
+ * [initialAssignmentId] để mở thẳng bài tập khi xử lý deep link.
+ */
 @Composable
 fun AssignmentListRoute(
     onAddClick: () -> Unit,
     onEditClick: (String) -> Unit,
+    initialAssignmentId: String? = null,
     viewModel: ListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    AssignmentListScreen(
+    val now = rememberCurrentMinuteInstant()
+
+    LaunchedEffect(initialAssignmentId) {
+        if (initialAssignmentId != null) {
+            viewModel.onSelectAssignment(initialAssignmentId)
+        }
+    }
+
+    AssignmentListDetail(
         state = state,
+        onSelectAssignment = viewModel::onSelectAssignment,
+        onQueryChange = viewModel::onQueryChange,
+        onStatusFilterChange = viewModel::onStatusFilterChange,
+        onCourseFilterChange = viewModel::onCourseFilterChange,
+        onSortOrderChange = viewModel::onSortOrderChange,
+        onClearFilters = viewModel::onClearFilters,
+        onToggleDone = viewModel::onToggleDone,
+        onDeleteAssignment = viewModel::onDeleteAssignment,
+        onRefresh = viewModel::onRefresh,
+        onRetryLoad = viewModel::onRetryLoad,
+        onRetryMessageAction = viewModel::onRetryMessageAction,
+        onMessageShown = viewModel::onMessageShown,
         onAddClick = onAddClick,
         onEditClick = onEditClick,
-        onQueryChange = viewModel::onQueryChange,
-        onCourseSelected = viewModel::onCourseSelected,
-        onStatusSelected = viewModel::onStatusSelected,
-        onToggleDone = viewModel::onToggleDone,
-        onRefresh = viewModel::onRefresh,
+        now = now,
     )
 }
 
-/** Main assignment list with search, filters, completion controls, and clear due-date hierarchy. */
+/**
+ * Cập nhật mốc thời gian [Instant] mỗi đầu phút thay vì mỗi lần gõ phím, giúp các thẻ bài tập
+ * không bị recompose thừa khi người dùng tìm kiếm nhưng vẫn tự đếm ngược đúng theo phút.
+ */
+@Composable
+private fun rememberCurrentMinuteInstant(): Instant {
+    var now by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val currentMillis = System.currentTimeMillis()
+            val delayUntilNextMinute = 60_000L - (currentMillis % 60_000L)
+            delay(delayUntilNextMinute)
+            now = Instant.now()
+        }
+    }
+    return now
+}
+
+/**
+ * Khung danh sách bài tập stateless: thanh tiêu đề thu gọn khi cuộn (`enterAlwaysScrollBehavior`),
+ * ô tìm kiếm cố định giữ focus bàn phím, hàng chip lọc cuộn cùng `LazyColumn` để tối ưu chiều dọc
+ * khi xoay ngang, danh sách thẻ có `key` + `contentType`, kéo để đồng bộ và đủ trạng thái UI.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AssignmentListScreen(
     state: ListUiState,
-    onAddClick: () -> Unit,
-    onEditClick: (String) -> Unit,
     onQueryChange: (String) -> Unit,
-    onCourseSelected: (String?) -> Unit,
-    onStatusSelected: (StatusFilter) -> Unit,
-    onToggleDone: (Assignment) -> Unit,
+    onStatusFilterChange: (StatusFilter) -> Unit,
+    onCourseFilterChange: (String?) -> Unit,
+    onSortOrderChange: (SortOrder) -> Unit,
+    onClearFilters: () -> Unit,
+    onToggleDone: (String, Boolean) -> Unit,
     onRefresh: () -> Unit,
+    onRetryLoad: () -> Unit,
+    onRetryMessageAction: () -> Unit,
+    onMessageShown: () -> Unit,
+    onAddClick: () -> Unit,
+    onAssignmentClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState? = remember { SnackbarHostState() },
+    manageMessages: Boolean = true,
+    now: Instant = Instant.now(),
 ) {
-    val remainingCount = state.allAssignments.count { !it.completed }
-    val nextAssignment = state.assignments.firstOrNull { !it.completed }
-    val otherAssignments = state.assignments.filterNot { it.id == nextAssignment?.id }
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val messageText = state.message?.let { stringResource(it.textRes) }
+    val retryLabel = stringResource(R.string.action_retry)
+
+    if (manageMessages && snackbarHostState != null) {
+        LaunchedEffect(state.message, messageText) {
+            val msg = state.message ?: return@LaunchedEffect
+            val resolvedText = messageText ?: return@LaunchedEffect
+            val actionLabel = if (msg.retryable) retryLabel else null
+            val result = snackbarHostState.showSnackbar(
+                message = resolvedText,
+                actionLabel = actionLabel,
+                withDismissAction = msg.retryable,
+            )
+            onMessageShown()
+            if (result == SnackbarResult.ActionPerformed) {
+                onRetryMessageAction()
+            }
+        }
+    }
 
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            DueSoonTopBar(
-                title = stringResource(R.string.assignment_app_title),
-                showBrandMark = true,
-                actions = {
-                    IconButton(onClick = onRefresh) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.assignment_action_refresh),
-                        )
-                    }
-                },
+            AssignmentListTopBar(
+                isLoading = state.isLoading,
+                hasLoadError = state.loadErrorRes != null,
+                totalCount = state.totalCount,
+                remainingCount = state.remainingCount,
+                sortOrder = state.sortOrder,
+                onSortOrderChange = onSortOrderChange,
+                scrollBehavior = scrollBehavior,
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onAddClick,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text(stringResource(R.string.assignment_action_add)) },
-                shape = CircleShape,
-            )
+            FloatingActionButton(onClick = onAddClick) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = stringResource(R.string.assignment_add),
+                )
+            }
+        },
+        snackbarHost = {
+            if (snackbarHostState != null) {
+                SnackbarHost(snackbarHostState)
+            }
         },
     ) { innerPadding ->
-        if (state.isLoading) {
-            LoadingBox(modifier = Modifier.padding(innerPadding))
-        } else {
-            LazyColumn(
-                modifier = Modifier.padding(innerPadding),
-                contentPadding = PaddingValues(start = 20.dp, top = 10.dp, end = 20.dp, bottom = 112.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                item(key = "heading") {
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(
-                            text = stringResource(R.string.assignment_screen_title),
-                            style = MaterialTheme.typography.displayLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                        Text(
-                            text = stringResource(R.string.assignment_remaining_count, remainingCount),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+        Column(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+                .imePadding(),
+        ) {
+            SearchField(
+                query = state.query,
+                onQueryChange = onQueryChange,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
 
-                item(key = "search") {
-                    AssignmentSearchField(query = state.query, onQueryChange = onQueryChange)
+            when {
+                state.isLoading -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
                 }
-
-                item(key = "status_filters") {
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                state.loadErrorRes != null -> AssignmentListErrorState(
+                    message = stringResource(state.loadErrorRes),
+                    onRetry = onRetryLoad,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                else -> PullToRefreshBox(
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = onRefresh,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(top = 2.dp, bottom = 88.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        StatusFilter.entries.forEach { filter ->
-                            FilterChip(
-                                selected = state.statusFilter == filter,
-                                onClick = { onStatusSelected(filter) },
-                                label = {
-                                    Text(
-                                        when (filter) {
-                                            StatusFilter.ALL -> stringResource(R.string.assignment_filter_all)
-                                            StatusFilter.INCOMPLETE -> stringResource(R.string.assignment_filter_incomplete)
-                                            StatusFilter.COMPLETED -> stringResource(R.string.assignment_filter_completed)
-                                        },
-                                    )
-                                },
+                        item(
+                            key = "filter_row",
+                            contentType = "filter_row",
+                        ) {
+                            FilterRow(
+                                statusFilter = state.statusFilter,
+                                selectedCourseId = state.selectedCourseId,
+                                courses = state.courses,
+                                onStatusChange = onStatusFilterChange,
+                                onCourseChange = onCourseFilterChange,
                             )
                         }
-                    }
-                }
 
-                if (state.courses.isNotEmpty()) {
-                    item(key = "course_filters") {
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            FilterChip(
-                                selected = state.courseId == null,
-                                onClick = { onCourseSelected(null) },
-                                label = { Text(stringResource(R.string.assignment_filter_all_courses)) },
-                            )
-                            state.courses.forEach { (courseId, courseName) ->
-                                FilterChip(
-                                    selected = state.courseId == courseId,
-                                    onClick = { onCourseSelected(courseId) },
-                                    label = { Text(courseName) },
+                        if (state.items.isEmpty()) {
+                            item(
+                                key = "empty_state",
+                                contentType = "empty_state",
+                            ) {
+                                AssignmentListEmptyState(
+                                    hasTotalItems = state.totalCount > 0 || state.hasActiveFilters,
+                                    onAddClick = onAddClick,
+                                    onClearFilters = onClearFilters,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 24.dp),
+                                )
+                            }
+                        } else {
+                            items(
+                                items = state.items,
+                                key = { it.id },
+                                contentType = { "assignment_card" },
+                            ) { assignment ->
+                                AssignmentCard(
+                                    assignment = assignment,
+                                    onToggleDone = { done -> onToggleDone(assignment.id, done) },
+                                    onClick = { onAssignmentClick(assignment.id) },
+                                    selected = assignment.id == state.selectedAssignmentId,
+                                    now = now,
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .padding(horizontal = 16.dp),
                                 )
                             }
                         }
                     }
                 }
-
-                if (state.assignments.isEmpty()) {
-                    item(key = "empty") {
-                        val hasAnyAssignments = state.allAssignments.isNotEmpty()
-                        EmptyState(
-                            title = stringResource(
-                                if (hasAnyAssignments) R.string.assignment_no_results_title
-                                else R.string.assignment_empty_title,
-                            ),
-                            message = stringResource(
-                                if (hasAnyAssignments) R.string.assignment_no_results_message
-                                else R.string.assignment_empty_message,
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                            actionLabel = if (hasAnyAssignments) null else stringResource(R.string.assignment_action_add),
-                            onAction = if (hasAnyAssignments) null else onAddClick,
-                        )
-                    }
-                } else {
-                    if (nextAssignment != null) {
-                        item(key = "next_due") {
-                            FeaturedAssignmentCard(
-                                assignment = nextAssignment,
-                                onToggleDone = { onToggleDone(nextAssignment) },
-                                onClick = { onEditClick(nextAssignment.id) },
-                            )
-                        }
-                    }
-                    if (otherAssignments.isNotEmpty()) {
-                        item(key = "section_title") {
-                            Text(
-                                text = stringResource(R.string.assignment_section_due),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.padding(top = 4.dp),
-                            )
-                        }
-                        items(otherAssignments, key = { it.id }) { assignment ->
-                            AssignmentCard(
-                                assignment = assignment,
-                                onToggleDone = { onToggleDone(assignment) },
-                                onClick = { onEditClick(assignment.id) },
-                            )
-                        }
-                    }
-                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FeaturedAssignmentCard(
-    assignment: Assignment,
-    onToggleDone: () -> Unit,
-    onClick: () -> Unit,
+private fun AssignmentListTopBar(
+    isLoading: Boolean,
+    hasLoadError: Boolean,
+    totalCount: Int,
+    remainingCount: Int,
+    sortOrder: SortOrder,
+    onSortOrderChange: (SortOrder) -> Unit,
+    scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    Card(
-        onClick = onClick,
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(R.string.assignment_next_due),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                    Text(
-                        text = assignment.title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
-                Checkbox(checked = assignment.completed, onCheckedChange = { onToggleDone() })
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = assignment.courseName ?: stringResource(R.string.assignment_course_personal),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-                Surface(color = MaterialTheme.colorScheme.surface, shape = CircleShape) {
-                    Text(
-                        text = stringResource(R.string.assignment_due_at, formatDueDate(assignment.dueAt)),
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-        }
-    }
-}
+    var sortMenuExpanded by remember { mutableStateOf(false) }
 
-@Composable
-private fun AssignmentSearchField(query: String, onQueryChange: (String) -> Unit) {
-    TextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(54.dp)
-            .clip(RoundedCornerShape(12.dp)),
-        singleLine = true,
-        placeholder = { Text(stringResource(R.string.assignment_search_hint)) },
-        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-        shape = RoundedCornerShape(12.dp),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-            unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-            focusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ),
+    TopAppBar(
+        scrollBehavior = scrollBehavior,
+        navigationIcon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_duesoon_mark),
+                contentDescription = null,
+                tint = Color.Unspecified,
+                modifier = Modifier.padding(start = 16.dp),
+            )
+        },
+        title = {
+            Column {
+                Text(text = stringResource(R.string.nav_assignments))
+                if (!isLoading && !hasLoadError) {
+                    val subtitle = if (totalCount > 0 && remainingCount == 0) {
+                        stringResource(R.string.assignment_all_done)
+                    } else {
+                        stringResource(R.string.assignment_remaining_count, remainingCount)
+                    }
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        actions = {
+            Box {
+                IconButton(onClick = { sortMenuExpanded = true }) {
+                    Icon(
+                        imageVector = Icons.Default.SwapVert,
+                        contentDescription = stringResource(R.string.assignment_sort_label),
+                    )
+                }
+                DropdownMenu(
+                    expanded = sortMenuExpanded,
+                    onDismissRequest = { sortMenuExpanded = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.assignment_sort_due_asc)) },
+                        leadingIcon = if (sortOrder == SortOrder.DUE_ASC) {
+                            { Icon(Icons.Default.Check, contentDescription = null) }
+                        } else {
+                            null
+                        },
+                        onClick = {
+                            sortMenuExpanded = false
+                            onSortOrderChange(SortOrder.DUE_ASC)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.assignment_sort_due_desc)) },
+                        leadingIcon = if (sortOrder == SortOrder.DUE_DESC) {
+                            { Icon(Icons.Default.Check, contentDescription = null) }
+                        } else {
+                            null
+                        },
+                        onClick = {
+                            sortMenuExpanded = false
+                            onSortOrderChange(SortOrder.DUE_DESC)
+                        },
+                    )
+                }
+            }
+        },
     )
 }
 
 @Composable
-private fun AssignmentCard(
-    assignment: Assignment,
-    onToggleDone: () -> Unit,
-    onClick: () -> Unit,
+private fun AssignmentListEmptyState(
+    hasTotalItems: Boolean,
+    onAddClick: () -> Unit,
+    onClearFilters: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val now = rememberNow()
-    val dueWithinDay = !assignment.completed &&
-        !assignment.dueAt.isBefore(now) && Duration.between(now, assignment.dueAt) <= Duration.ofHours(24)
-    val overdue = !assignment.completed && assignment.dueAt.isBefore(now)
-
-    Card(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    Column(
+        modifier = modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Text(
+            text = stringResource(
+                if (hasTotalItems) {
+                    R.string.assignment_filter_empty_title
+                } else {
+                    R.string.assignment_empty_title
+                },
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = stringResource(
+                if (hasTotalItems) {
+                    R.string.assignment_filter_empty_subtitle
+                } else {
+                    R.string.assignment_empty_subtitle
+                },
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        OutlinedButton(
+            onClick = if (hasTotalItems) onClearFilters else onAddClick,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = assignment.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = if (assignment.completed) MaterialTheme.colorScheme.onSurfaceVariant
-                        else MaterialTheme.colorScheme.onSurface,
-                        textDecoration = if (assignment.completed) TextDecoration.LineThrough else TextDecoration.None,
-                    )
-                    Text(
-                        text = assignment.courseName ?: stringResource(R.string.assignment_course_personal),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(Modifier.width(4.dp))
-                Checkbox(checked = assignment.completed, onCheckedChange = { onToggleDone() })
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val badgeText = when {
-                    assignment.completed -> stringResource(R.string.assignment_due_completed)
-                    overdue -> stringResource(R.string.assignment_due_overdue, formatDueDate(assignment.dueAt))
-                    dueWithinDay -> stringResource(R.string.assignment_due_within_day, formatDueDate(assignment.dueAt))
-                    else -> stringResource(R.string.assignment_due_at, formatDueDate(assignment.dueAt))
-                }
-                val badgeColor = if (assignment.completed) MaterialTheme.colorScheme.tertiaryContainer
-                else MaterialTheme.colorScheme.primaryContainer
-                val badgeInk = if (assignment.completed) MaterialTheme.colorScheme.onTertiaryContainer
-                else MaterialTheme.colorScheme.onPrimaryContainer
-                Surface(
-                    color = badgeColor,
-                    contentColor = badgeInk,
-                    shape = CircleShape,
-                ) {
-                    Text(
-                        text = badgeText,
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-                if (assignment.note.isNotBlank()) {
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = assignment.note,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
+            Text(
+                text = stringResource(
+                    if (hasTotalItems) {
+                        R.string.assignment_clear_filters
+                    } else {
+                        R.string.assignment_add
+                    },
+                ),
+            )
         }
     }
 }
 
-private fun formatDueDate(instant: Instant): String =
-    DateTimeFormatter.ofPattern("EEE, d MMM · HH:mm", Locale.forLanguageTag("vi-VN"))
-        .withZone(ZoneId.of("Asia/Ho_Chi_Minh"))
-        .format(instant)
-
 @Composable
-private fun rememberNow(): Instant = androidx.compose.runtime.remember { Instant.now() }
+private fun AssignmentListErrorState(
+    message: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center,
+        )
+        OutlinedButton(onClick = onRetry) {
+            Text(text = stringResource(R.string.action_retry))
+        }
+    }
+}
 
-@Preview(showBackground = true)
+private val PreviewScreenNow: Instant = Instant.parse("2026-12-21T03:00:00Z")
+
+@Preview(name = "Portrait", showBackground = true)
+@Preview(name = "Landscape", showBackground = true, widthDp = 800, heightDp = 400)
 @Composable
 private fun AssignmentListScreenPreview() {
+    val samples = FakeAssignmentRepository.sampleAssignments(PreviewScreenNow)
     DueSoonTheme {
         AssignmentListScreen(
             state = ListUiState(
-                assignments = com.duesoon.data.repo.FakeAssignmentRepository.sampleAssignments(),
-                allAssignments = com.duesoon.data.repo.FakeAssignmentRepository.sampleAssignments(),
-                courses = listOf("c1" to "IT133IU"),
                 isLoading = false,
+                items = samples,
+                courses = listOf(
+                    Course("c1", "Mobile App Development", "IT133IU", "MAD26A", isOwner = true),
+                    Course("c2", "Software Engineering", "IT076IU", "SE2026", isOwner = false),
+                ),
+                totalCount = samples.size,
+                remainingCount = samples.count { !it.completed },
             ),
-            onAddClick = {},
-            onEditClick = {},
             onQueryChange = {},
-            onCourseSelected = {},
-            onStatusSelected = {},
-            onToggleDone = {},
+            onStatusFilterChange = {},
+            onCourseFilterChange = {},
+            onSortOrderChange = {},
+            onClearFilters = {},
+            onToggleDone = { _, _ -> },
             onRefresh = {},
+            onRetryLoad = {},
+            onRetryMessageAction = {},
+            onMessageShown = {},
+            onAddClick = {},
+            onAssignmentClick = {},
+            now = PreviewScreenNow,
         )
     }
 }
 
-@Preview(showBackground = true, widthDp = 800)
+@Preview(name = "Empty", showBackground = true)
 @Composable
-private fun AssignmentListScreenLandscapePreview() {
-    DueSoonTheme(darkTheme = true) {
+private fun AssignmentListScreenEmptyPreview() {
+    DueSoonTheme {
         AssignmentListScreen(
             state = ListUiState(isLoading = false),
-            onAddClick = {},
-            onEditClick = {},
             onQueryChange = {},
-            onCourseSelected = {},
-            onStatusSelected = {},
-            onToggleDone = {},
+            onStatusFilterChange = {},
+            onCourseFilterChange = {},
+            onSortOrderChange = {},
+            onClearFilters = {},
+            onToggleDone = { _, _ -> },
             onRefresh = {},
+            onRetryLoad = {},
+            onRetryMessageAction = {},
+            onMessageShown = {},
+            onAddClick = {},
+            onAssignmentClick = {},
+            now = PreviewScreenNow,
+        )
+    }
+}
+
+@Preview(name = "Error", showBackground = true)
+@Composable
+private fun AssignmentListScreenErrorPreview() {
+    DueSoonTheme {
+        AssignmentListScreen(
+            state = ListUiState(
+                isLoading = false,
+                loadErrorRes = R.string.assignment_err_load,
+            ),
+            onQueryChange = {},
+            onStatusFilterChange = {},
+            onCourseFilterChange = {},
+            onSortOrderChange = {},
+            onClearFilters = {},
+            onToggleDone = { _, _ -> },
+            onRefresh = {},
+            onRetryLoad = {},
+            onRetryMessageAction = {},
+            onMessageShown = {},
+            onAddClick = {},
+            onAssignmentClick = {},
+            now = PreviewScreenNow,
         )
     }
 }
