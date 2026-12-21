@@ -109,6 +109,7 @@ fun CoursesScreen(
         topBar = {
             DueSoonTopBar(
                 title = "DueSoon",
+                showBrandMark = true,
                 actions = {
                     androidx.compose.material3.IconButton(onClick = onRefresh) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.assignment_action_refresh))

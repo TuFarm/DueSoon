@@ -90,12 +90,15 @@ fun AssignmentListScreen(
     modifier: Modifier = Modifier,
 ) {
     val remainingCount = state.allAssignments.count { !it.completed }
+    val nextAssignment = state.assignments.firstOrNull { !it.completed }
+    val otherAssignments = state.assignments.filterNot { it.id == nextAssignment?.id }
 
     Scaffold(
         modifier = modifier,
         topBar = {
             DueSoonTopBar(
                 title = stringResource(R.string.assignment_app_title),
+                showBrandMark = true,
                 actions = {
                     IconButton(onClick = onRefresh) {
                         Icon(
@@ -205,21 +208,85 @@ fun AssignmentListScreen(
                         )
                     }
                 } else {
-                    item(key = "section_title") {
-                        Text(
-                            text = stringResource(R.string.assignment_section_due),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
+                    if (nextAssignment != null) {
+                        item(key = "next_due") {
+                            FeaturedAssignmentCard(
+                                assignment = nextAssignment,
+                                onToggleDone = { onToggleDone(nextAssignment) },
+                                onClick = { onEditClick(nextAssignment.id) },
+                            )
+                        }
                     }
-                    items(state.assignments, key = { it.id }) { assignment ->
-                        AssignmentCard(
-                            assignment = assignment,
-                            onToggleDone = { onToggleDone(assignment) },
-                            onClick = { onEditClick(assignment.id) },
-                        )
+                    if (otherAssignments.isNotEmpty()) {
+                        item(key = "section_title") {
+                            Text(
+                                text = stringResource(R.string.assignment_section_due),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                        items(otherAssignments, key = { it.id }) { assignment ->
+                            AssignmentCard(
+                                assignment = assignment,
+                                onToggleDone = { onToggleDone(assignment) },
+                                onClick = { onEditClick(assignment.id) },
+                            )
+                        }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeaturedAssignmentCard(
+    assignment: Assignment,
+    onToggleDone: () -> Unit,
+    onClick: () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.assignment_next_due),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    Text(
+                        text = assignment.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+                Checkbox(checked = assignment.completed, onCheckedChange = { onToggleDone() })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = assignment.courseName ?: stringResource(R.string.assignment_course_personal),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Surface(color = MaterialTheme.colorScheme.surface, shape = CircleShape) {
+                    Text(
+                        text = stringResource(R.string.assignment_due_at, formatDueDate(assignment.dueAt)),
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
             }
         }

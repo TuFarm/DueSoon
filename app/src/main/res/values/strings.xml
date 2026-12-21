@@ -19,6 +19,7 @@
     <string name="assignment_filter_completed">Đã xong</string>
     <string name="assignment_filter_all_courses">Tất cả môn</string>
     <string name="assignment_section_due">Theo hạn nộp</string>
+    <string name="assignment_next_due">Sắp đến hạn nhất</string>
     <string name="assignment_empty_title">Chưa có bài tập</string>
     <string name="assignment_empty_message">Thêm bài tập đầu tiên để bắt đầu theo dõi hạn nộp.</string>
     <string name="assignment_no_results_title">Không tìm thấy bài phù hợp</string>
