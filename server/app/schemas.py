@@ -1,9 +1,21 @@
 """Pydantic schemas = hình dạng JSON của API. PHẢI khớp với docs/API.md và DTO bên app
 (app/src/main/java/com/duesoon/data/remote/dto). Owner: Tú.
 """
-from datetime import datetime
+from datetime import datetime, timezone
+from typing import Annotated
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, EmailStr, Field
+
+
+def _to_utc(value: datetime) -> datetime:
+    """Chuẩn hoá về UTC có múi giờ. Chuỗi thiếu múi giờ được coi là UTC."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+# Dùng cho MỌI trường thời gian: so sánh an toàn và JSON luôn ra dạng "...Z".
+UtcDatetime = Annotated[datetime, AfterValidator(_to_utc)]
 
 
 # ---------- Auth ----------
@@ -33,26 +45,26 @@ class UserOut(BaseModel):
 class AssignmentUpsert(BaseModel):
     title: str = Field(min_length=1, max_length=100)
     note: str = ""
-    due_at: datetime
+    due_at: UtcDatetime
     course_id: str | None = None
-    updated_at: datetime
+    updated_at: UtcDatetime
 
 
 class AssignmentOut(BaseModel):
     id: str
     title: str
     note: str
-    due_at: datetime
+    due_at: UtcDatetime
     course_id: str | None
     owner_id: str
     completed: bool  # trạng thái của NGƯỜI DÙNG HIỆN TẠI (từ assignment_status)
-    updated_at: datetime
+    updated_at: UtcDatetime
     deleted: bool
 
 
 class StatusUpdate(BaseModel):
     completed: bool
-    updated_at: datetime
+    updated_at: UtcDatetime
 
 
 # ---------- Courses ----------

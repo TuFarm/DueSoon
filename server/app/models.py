@@ -1,13 +1,15 @@
 """SQLAlchemy models – 5 bảng theo Phụ lục A. Owner: Tú.
 
 Mọi id là UUID dạng chuỗi 36 ký tự. Riêng assignments.id do APP tạo (để upsert offline).
-Thời gian lưu theo UTC.
+Thời gian lưu theo UTC (kiểu UTCDateTime bên dưới).
 """
 import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
+from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.types import TypeDecorator
 
 from .database import Base
 
@@ -20,6 +22,33 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+class UTCDateTime(TypeDecorator):
+    """Cột thời gian luôn là UTC.
+
+    MySQL DATETIME và SQLite không lưu múi giờ, đọc ra sẽ là datetime "naive" -> JSON thiếu "Z"
+    và app (Instant.parse) không đọc được. Kiểu này: ghi vào DB dạng naive UTC, đọc ra gắn lại UTC.
+    Trên MySQL dùng DATETIME(6) để giữ phần micro giây (so sánh updated_at "mới hơn thắng").
+    """
+
+    impl = DateTime
+    cache_ok = True
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == "mysql":
+            return dialect.type_descriptor(mysql.DATETIME(fsp=6))
+        return dialect.type_descriptor(DateTime())
+
+    def process_bind_param(self, value: datetime | None, dialect):
+        if value is None:
+            return None
+        if value.tzinfo is None:  # không có múi giờ -> coi như UTC
+            return value
+        return value.astimezone(timezone.utc).replace(tzinfo=None)
+
+    def process_result_value(self, value: datetime | None, dialect):
+        return None if value is None else value.replace(tzinfo=timezone.utc)
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -27,7 +56,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     display_name: Mapped[str] = mapped_column(String(100))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
 
 
 class Course(Base):
@@ -38,7 +67,7 @@ class Course(Base):
     code: Mapped[str] = mapped_column(String(20))
     join_code: Mapped[str] = mapped_column(String(6), unique=True, index=True)
     owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
 
 
 class CourseMember(Base):
@@ -47,7 +76,7 @@ class CourseMember(Base):
     course_id: Mapped[str] = mapped_column(ForeignKey("courses.id"), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
     role: Mapped[str] = mapped_column(String(10), default="MEMBER")  # OWNER | MEMBER
-    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    joined_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
 
 
 class Assignment(Base):
@@ -56,10 +85,10 @@ class Assignment(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True)  # UUID do app tạo
     title: Mapped[str] = mapped_column(String(100))
     note: Mapped[str] = mapped_column(Text, default="")
-    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    due_at: Mapped[datetime] = mapped_column(UTCDateTime())
     course_id: Mapped[str | None] = mapped_column(ForeignKey("courses.id"), nullable=True)
     owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
     deleted: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
@@ -71,4 +100,4 @@ class AssignmentStatus(Base):
     assignment_id: Mapped[str] = mapped_column(ForeignKey("assignments.id"), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
     completed: Mapped[bool] = mapped_column(Boolean, default=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
