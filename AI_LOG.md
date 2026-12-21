@@ -34,7 +34,7 @@ Cột "Đã sửa / kiểm tra" ghi rõ mình đã chỉnh gì, test gì, hiểu
 
 | Ngày | Công cụ | Dùng làm gì | File liên quan | Đã sửa / kiểm tra |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-21 | Antigravity (Gemini) | Triển khai hàm thuần lọc/sắp xếp bài tập, thẻ `AssignmentCard`, màn hình danh sách (`SearchField`, `FilterRow`, `ListViewModel`, `ListUiState`), khung chi tiết `AssignmentDetailPane` và bố cục thích ứng dọc/ngang bằng `ListDetailPaneScaffold` kèm unit test | `assignments/`, `res/values/strings.xml`, `test/.../assignments/` | Build `assembleDebug` và chạy `testDebugUnitTest` đạt 53/53 unit test PASS (gồm 13 test mới cho `filterAssignments`, `resolveDueDisplay` và `ListViewModel`). Rà soát recomposition (`@Immutable`, `remember`, mốc thời gian theo phút), lưu bài đang chọn qua `SavedStateHandle`, tối ưu cuộn chiều dọc cho màn hình ngang (`enterAlwaysScrollBehavior`), chuyển toàn bộ thông báo sang `strings.xml` và kiểm tra 2 lệnh cấm XML layout / từ khoá bị cấm đều ra rỗng. |
 
 ## Đăng
 
