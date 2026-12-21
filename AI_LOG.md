@@ -16,6 +16,7 @@ Cột "Đã sửa / kiểm tra" ghi rõ mình đã chỉnh gì, test gì, hiểu
 
 | Ngày | Công cụ | Dùng làm gì | File liên quan | Đã sửa / kiểm tra |
 |---|---|---|---|---|
+| 2026-12-22 | Codex | Tinh chỉnh màu nền, thẻ bài tập, ô tìm kiếm, thẻ lớp và độ tương phản thanh trạng thái | `MainActivity.kt`, `ui/theme/`, `assignments/AssignmentCard.kt`, `assignments/SearchField.kt`, `courses/CoursesScreen.kt` | Build và unit test đạt; đã xem danh sách bài tập trên máy ảo. Bảo cần rà lại giao diện và giải thích thay đổi. |
 | | | | | |
 
 ## Toàn

@@ -2,10 +2,12 @@ package com.duesoon
 
 import android.os.Bundle
 import android.content.Context
+import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -13,6 +15,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.core.view.WindowCompat
 import com.duesoon.navigation.AppNavHost
 import com.duesoon.ui.theme.DueSoonTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -35,18 +38,25 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            DueSoonRoot()
+            DueSoonRoot(window)
         }
     }
 }
 
 @Composable
-private fun DueSoonRoot() {
+private fun DueSoonRoot(window: Window) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val darkMode by context.dueSoonPreferences.data
         .map { preferences -> preferences[DarkModeKey] ?: false }
         .collectAsStateWithLifecycle(initialValue = false)
+
+    SideEffect {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !darkMode
+            isAppearanceLightNavigationBars = !darkMode
+        }
+    }
 
     DueSoonTheme(darkTheme = darkMode) {
         AppNavHost(
