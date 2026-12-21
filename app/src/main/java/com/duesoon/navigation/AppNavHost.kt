@@ -23,9 +23,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
 import com.duesoon.assignments.AssignmentListRoute
+import com.duesoon.assignments.ListViewModel
 import com.duesoon.auth.LoginRoute
 import com.duesoon.auth.RegisterRoute
 import com.duesoon.auth.SessionEvent
@@ -39,13 +39,14 @@ import com.duesoon.ui.components.OfflineBanner
 
 /**
  * Đồ thị điều hướng của toàn app. Màn hình nhận lambda, không tự giữ NavController.
- * TODO(Bảo + Khôi – tuần 4): deep link `duesoon://assignment/{id}` mở đúng bài.
  */
 @Composable
 fun AppNavHost(
     navController: NavHostController = rememberNavController(),
     darkTheme: Boolean = false,
     onDarkThemeChange: (Boolean) -> Unit = {},
+    pendingAssignmentId: String? = null,
+    onAssignmentLinkHandled: () -> Unit = {},
 ) {
     val viewModel: SessionViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -87,7 +88,10 @@ fun AppNavHost(
             OfflineBanner(isOnline = state.isOnline)
             val insets = if (state.isOnline) Modifier else Modifier.consumeWindowInsets(WindowInsets.statusBars)
             Box(Modifier.weight(1f).then(insets)) {
-                DueSoonNavGraph(navController, session, viewModel::onLogout, darkTheme, onDarkThemeChange)
+                DueSoonNavGraph(
+                    navController, session, viewModel::onLogout, darkTheme, onDarkThemeChange,
+                    pendingAssignmentId, onAssignmentLinkHandled,
+                )
                 Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) {
                     ErrorSnackbar(state.message, viewModel::onMessageShown, viewModel::onLogout)
                 }
@@ -97,6 +101,8 @@ fun AppNavHost(
 }
 
 private fun NavDestination?.isAuthScreen() = this != null && (hasRoute<Login>() || hasRoute<Register>())
+
+private const val LINKED_ASSIGNMENT_KEY = "linked_assignment_id"
 
 private fun NavHostController.enterApp() {
     if (!currentDestination.isAuthScreen()) return
@@ -112,6 +118,8 @@ private fun DueSoonNavGraph(
     onLogout: () -> Unit,
     darkTheme: Boolean,
     onDarkThemeChange: (Boolean) -> Unit,
+    pendingAssignmentId: String?,
+    onAssignmentLinkHandled: () -> Unit,
 ) {
     // Giữ nguyên graph khi token thay đổi để chỉ điều hướng một lần.
     val start: Any = remember(navController) {
@@ -130,15 +138,24 @@ private fun DueSoonNavGraph(
                 onBack = { navController.popBackStack() },
             )
         }
-        composable<AssignmentList> {
+        composable<AssignmentList> { entry ->
+            val listViewModel: ListViewModel = hiltViewModel()
+            val linkedId by entry.savedStateHandle
+                .getStateFlow<String?>(LINKED_ASSIGNMENT_KEY, null)
+                .collectAsStateWithLifecycle()
+            LaunchedEffect(linkedId) {
+                linkedId?.let { id ->
+                    listViewModel.onSelectAssignment(id)
+                    entry.savedStateHandle[LINKED_ASSIGNMENT_KEY] = null
+                }
+            }
             AssignmentListRoute(
                 onAddClick = { navController.navigate(Editor()) },
                 onEditClick = { id -> navController.navigate(Editor(assignmentId = id)) },
+                viewModel = listViewModel,
             )
         }
-        composable<Editor>(
-            deepLinks = listOf(navDeepLink<Editor>(basePath = "duesoon://assignment/{assignmentId}")),
-        ) {
+        composable<Editor> {
             EditorRoute(onDone = { navController.popBackStack() })
         }
         composable<Courses> {
@@ -154,5 +171,16 @@ private fun DueSoonNavGraph(
         composable<Settings> {
             SettingsRoute(onLoggedOut = onLogout, darkTheme = darkTheme, onDarkThemeChange = onDarkThemeChange)
         }
+    }
+
+    LaunchedEffect(session, pendingAssignmentId) {
+        val id = pendingAssignmentId ?: return@LaunchedEffect
+        if (session != SessionEvent.SignedIn) return@LaunchedEffect
+        navController.navigate(AssignmentList) {
+            popUpTo(navController.graph.id) { inclusive = true }
+            launchSingleTop = true
+        }
+        navController.currentBackStackEntry?.savedStateHandle?.set(LINKED_ASSIGNMENT_KEY, id)
+        onAssignmentLinkHandled()
     }
 }
