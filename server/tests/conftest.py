@@ -23,3 +23,18 @@ def fresh_db():
 def client():
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture
+def make_user(client):
+    """Đăng ký một tài khoản, trả về header Authorization để gọi các API cần đăng nhập."""
+
+    def _make(email: str = "tu@example.com", password: str = "secret123", name: str = "Tú"):
+        response = client.post(
+            "/auth/register",
+            json={"email": email, "password": password, "display_name": name},
+        )
+        assert response.status_code == 201, response.text
+        return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+    return _make

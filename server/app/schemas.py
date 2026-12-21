@@ -4,7 +4,7 @@
 from datetime import datetime, timezone
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator
 
 
 def _to_utc(value: datetime) -> datetime:
@@ -23,6 +23,21 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=6)
     display_name: str = Field(min_length=1, max_length=100)
+
+    @field_validator("password")
+    @classmethod
+    def _password_fits_bcrypt(cls, value: str) -> str:
+        # bcrypt chỉ nhận tối đa 72 byte (chữ có dấu chiếm 2–3 byte) -> báo 422 thay vì lỗi 500.
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Mật khẩu quá dài (tối đa 72 byte)")
+        return value
+
+    @field_validator("display_name")
+    @classmethod
+    def _display_name_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Tên hiển thị không được để trống")
+        return value
 
 
 class LoginRequest(BaseModel):
