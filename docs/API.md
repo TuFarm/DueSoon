@@ -150,6 +150,7 @@ Chỉ đổi trạng thái **của người gọi**; bài chung không bị coi 
 { "id": "c1a2...-uuid", "name": "Mobile App Development", "code": "IT133IU", "join_code": "MAD26A", "is_owner": true }
 ```
 `join_code`: 6 ký tự `A-Z0-9`, duy nhất (server thử lại nếu trùng). Người tạo tự thành thành viên với `role = "OWNER"`.
+Lỗi: `422` `name`/`code` trống (server tự cắt khoảng trắng hai đầu).
 
 ### POST /courses/join
 ```json
@@ -158,7 +159,8 @@ Chỉ đổi trạng thái **của người gọi**; bài chung không bị coi 
 // 200 Response: CourseOut với "is_owner": false
 ```
 Lỗi: `404` mã sai; `409` đã là thành viên (kể cả owner tự join lớp của mình).
-Mã không phân biệt hoa/thường (server đổi sang chữ hoa trước khi tìm).
+Mã không phân biệt hoa/thường (server đổi sang chữ hoa trước khi tìm). Mã không đủ 6 ký tự → `422`.
+Sau khi tham gia, các bài cũ của lớp sẽ đến ở lần `GET /assignments?since=...` tiếp theo, không cần gọi thêm API.
 
 ### GET /courses
 ```json
@@ -168,7 +170,7 @@ Mã không phân biệt hoa/thường (server đổi sang chữ hoa trước khi
 
 ### GET /courses/{id}/members
 Chỉ owner gọi được (`403` nếu không phải owner, `404` nếu lớp không tồn tại).
-`total_count` = số bài **chưa xoá** của lớp; `completed_count` = số bài trong đó thành viên đã đánh dấu xong. Owner cũng có trong danh sách.
+`total_count` = số bài **chưa xoá** của lớp; `completed_count` = số bài trong đó thành viên đã đánh dấu xong. Owner cũng có trong danh sách và luôn đứng đầu; các thành viên còn lại xếp theo thứ tự vào lớp.
 ```json
 // 200 Response
 [

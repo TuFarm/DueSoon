@@ -87,6 +87,13 @@ class CourseCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     code: str = Field(min_length=1, max_length=20)
 
+    @field_validator("name", "code")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Không được để trống")
+        return value.strip()
+
 
 class JoinCourseRequest(BaseModel):
     join_code: str = Field(min_length=6, max_length=6)
