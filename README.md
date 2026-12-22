@@ -25,7 +25,7 @@ Yêu cầu: Android Studio bản mới (hỗ trợ AGP 9.4), SDK Platform **37**
 
 #### Thử đăng nhập và đăng ký
 
-Bản debug mặc định gọi FastAPI ở `http://10.0.2.2:8000/` trên máy ảo. Khi gửi form lần đầu trên Android 17 trở lên, cấp quyền **Thiết bị ở gần** để app kết nối máy chủ cục bộ. Hai endpoint đăng nhập và đăng ký trong repo hiện trả HTTP 501.
+Bản debug mặc định gọi FastAPI ở `http://10.0.2.2:8000/` trên máy ảo. Khi gửi form lần đầu trên Android 17 trở lên, cấp quyền **Thiết bị ở gần** để app kết nối máy chủ cục bộ. Server trong repo đã có đủ API: chạy server local (mục **Server** bên dưới), chạy `python seed.py`, rồi đăng nhập bằng [tài khoản demo](#server-và-tài-khoản-demo).
 
 Để thử luồng xác thực khi chưa có backend, cài bản debug dùng API giả lập:
 
@@ -36,15 +36,20 @@ Bản debug mặc định gọi FastAPI ở `http://10.0.2.2:8000/` trên máy �
 Trên Windows, dùng `gradlew.bat -PuseFakeApi=true installDebug`. Bản demo cài riêng với ID `com.duesoon.fake`. Đăng ký bằng thông tin thử để vào app. Tài khoản giả chỉ tồn tại trong bộ nhớ của tiến trình. Dữ liệu bài tập và lớp học vẫn lấy từ `FakeAssignmentRepository` và `FakeCourseRepository`.
 
 ### Server
+Yêu cầu: Python 3.11+ và MySQL 8. Cách tạo DB và user MySQL: xem [docs/DEPLOY.md](docs/DEPLOY.md), mục 1.
+
 ```bash
 cd server
 python -m venv .venv && .venv\Scripts\activate      # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 copy .env.example .env                               # macOS/Linux: cp; rồi điền DATABASE_URL, JWT_SECRET
 uvicorn app.main:app --reload                        # http://localhost:8000/docs
-pytest                                               # chạy test server
+python seed.py                                       # nạp dữ liệu demo, chạy lại bao nhiêu lần cũng được
+pytest                                               # 62 test, luôn chạy trên SQLite tạm, không đụng MySQL
 ```
-Trên emulator, app gọi server local qua `http://10.0.2.2:8000/` (`BuildConfig.BASE_URL`, bản debug).
+- Trên emulator, app gọi server local qua `http://10.0.2.2:8000/` (`BuildConfig.BASE_URL`, bản debug).
+- Thiếu `JWT_SECRET` thì server không khởi động, đây là chủ ý. Chưa cài MySQL thì xoá dòng `DATABASE_URL` trong `.env`, server sẽ tự dùng SQLite `duesoon_dev.db` để thử nhanh.
+- Danh sách API, JSON mẫu và quy tắc đồng bộ (`since`, "bản mới hơn thắng", quyền owner): [docs/API.md](docs/API.md). Swagger thử trực tiếp ở `/docs`.
 
 ## Tài liệu
 
@@ -55,7 +60,8 @@ Trên emulator, app gọi server local qua `http://10.0.2.2:8000/` (`BuildConfig
 | [docs/GIAI_DOAN.md](docs/GIAI_DOAN.md) | 6 giai đoạn + mốc bàn giao |
 | [docs/RANG_BUOC.md](docs/RANG_BUOC.md) | Quy tắc bắt buộc, checklist PR, quy tắc dùng AI |
 | [docs/CAU_TRUC_CODE.md](docs/CAU_TRUC_CODE.md) | Cấu trúc code, mẫu màn hình, luồng dữ liệu |
-| [docs/API.md](docs/API.md) | Danh sách API + JSON mẫu |
+| [docs/API.md](docs/API.md) | Danh sách API + JSON mẫu + quy tắc đồng bộ |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Deploy server: máy host + Cloudflare Tunnel |
 | [docs/AI_CONTEXT.md](docs/AI_CONTEXT.md) · [docs/PROMPTS.md](docs/PROMPTS.md) | Ngữ cảnh + prompt cho AI |
 | [AGENTS.md](AGENTS.md) | Ngữ cảnh cho AI agent (tiếng Anh) |
 | [AI_LOG.md](AI_LOG.md) | Nhật ký dùng AI (bắt buộc) |
@@ -84,8 +90,16 @@ Trên emulator, app gọi server local qua `http://10.0.2.2:8000/` (`BuildConfig
 
 ## Server và tài khoản demo
 
-- URL server public: [TODO: Tú bổ sung sau khi deploy]
-- Tài khoản demo: [TODO: Tú bổ sung sau khi seed dữ liệu]
+- URL server public: `https://duesoon.example.com/` (**miền tạm**, chưa hoạt động). Server sẽ chạy trên máy host qua Cloudflare Tunnel, xem [docs/DEPLOY.md](docs/DEPLOY.md). Khi có hostname thật, tìm và thay `duesoon.example.com` trong cả repo. Kiểm tra server: `/health`, Swagger: `/docs`.
+- Tài khoản demo do `python seed.py` tạo, mật khẩu chung `demo1234`:
+
+| Email | Vai trò trong lớp demo |
+|---|---|
+| `tu.demo@example.com` | Owner lớp *Mobile App Development* (IT133IU), xem được tiến độ thành viên |
+| `khoi.demo@example.com` | Thành viên, đã xong 1/4 bài lớp |
+| `dang.demo@example.com` | Thành viên, đã xong 2/4 bài lớp |
+
+- Mã tham gia lớp demo: `MAD26A`. Dữ liệu có 4 bài lớp (1 bài quá hạn, 1 bài đến hạn trong 24h) và 4 bài cá nhân. Hạn nộp được tính theo lúc chạy seed, nên trước khi quay video nên chạy lại `seed.py`.
 
 ## Thành viên
 

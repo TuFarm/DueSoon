@@ -24,14 +24,16 @@ DueSoon/
 │           └── example/ExampleViewModelTest.kt
 └── server/
     ├── requirements.txt, .env.example
+    ├── seed.py               dữ liệu demo: 3 tài khoản, lớp MAD26A, 8 bài (chạy lại được)
+    ├── scripts/              run_server.ps1, install_task.ps1 (máy host + Cloudflare Tunnel, xem DEPLOY.md)
     ├── app/
     │   ├── main.py               FastAPI app, include routers, /health
     │   ├── database.py           engine, SessionLocal, get_db (DATABASE_URL từ env)
-    │   ├── models.py             5 bảng: users, courses, course_members, assignments, assignment_status
+    │   ├── models.py             5 bảng + kiểu UTCDateTime (luôn UTC)
     │   ├── schemas.py            Pydantic (khớp DTO bên app)
     │   ├── security.py           bcrypt, JWT, get_current_user
     │   └── routers/              auth.py, assignments.py, courses.py
-    └── tests/                    conftest.py (SQLite), test_health.py
+    └── tests/                    conftest.py (SQLite tạm), test_auth/assignments/courses/seed/time/health
 ```
 
 ## 2. Package Android (`com.duesoon`)
@@ -81,7 +83,7 @@ DueSoon/
 **Đồng bộ (SyncWorker):**
 1. **Push**: `getPending()`. Bản PENDING gửi lên bằng `PUT /assignments/{id}`, bản DELETED bằng `DELETE`. Thành công thì đánh dấu SYNCED, thất bại thì giữ nguyên PENDING và `Result.retry()`.
 2. **Pull**: `GET /assignments?since=lastSyncAt`. Bản server có `updatedAt` mới hơn sẽ ghi đè bản local.
-3. Lưu `lastSyncAt` vào DataStore.
+3. Lưu `lastSyncAt` vào DataStore: lấy `updated_at` **lớn nhất** trong kết quả pull (đây là giờ server), danh sách rỗng thì giữ nguyên. Xem `docs/API.md`, mục GET /assignments.
 4. Nếu có bài mới của lớp thì gọi `NotificationHelper.showNewClassAssignment()`.
 
 ## 4. Điều hướng

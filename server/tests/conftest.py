@@ -1,8 +1,10 @@
 import os
 
-# Test dùng SQLite trong file tạm, không đụng MySQL thật. Phải đặt TRƯỚC khi import app.
-os.environ.setdefault("DATABASE_URL", "sqlite:///./test_duesoon.db")
-os.environ.setdefault("JWT_SECRET", "test-secret")
+# Mỗi test XOÁ SẠCH bảng (fresh_db) nên KHÔNG BAO GIỜ được chạy trên DB thật.
+# Ghi đè (không dùng setdefault) để DATABASE_URL có sẵn trong terminal/.env cũng không lọt vào.
+# Muốn thử trên MySQL: tạo DB riêng rồi đặt TEST_DATABASE_URL. Phải đặt TRƯỚC khi import app.
+os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL", "sqlite:///./test_duesoon.db")
+os.environ["JWT_SECRET"] = "test-secret"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
