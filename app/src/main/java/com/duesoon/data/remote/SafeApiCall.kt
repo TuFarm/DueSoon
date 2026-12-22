@@ -1,5 +1,18 @@
 package com.duesoon.data.remote
 
+import com.duesoon.data.remote.dto.ErrorBody
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import retrofit2.HttpException
+import java.io.IOException
+import java.net.SocketTimeoutException
+
+internal val apiJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+}
+
 /**
  * Bọc một lời gọi Retrofit và chuyển mọi exception thành [NetworkResult].
  *
@@ -11,6 +24,27 @@ package com.duesoon.data.remote
  *
  * Owner: Toàn – tuần 2.
  */
-suspend fun <T> safeApiCall(block: suspend () -> T): NetworkResult<T> {
-    TODO("Toàn – tuần 2: cài đặt safeApiCall + SafeApiCallTest")
+suspend fun <T> safeApiCall(block: suspend () -> T): NetworkResult<T> = try {
+    NetworkResult.Success(block())
+} catch (e: CancellationException) {
+    throw e
+} catch (e: HttpException) {
+    NetworkResult.HttpError(e.code(), e.detail())
+} catch (_: SocketTimeoutException) {
+    NetworkResult.Timeout
+} catch (_: IOException) {
+    NetworkResult.NoInternet
+} catch (e: Exception) {
+    NetworkResult.Unknown(e)
+}
+
+// FastAPI có thể trả mảng lỗi 422 hoặc proxy trả HTML. Vẫn giữ mã HTTP khi đó.
+private fun HttpException.detail(): String? = try {
+    response()?.errorBody()?.use {
+        apiJson.decodeFromString<ErrorBody>(it.string()).detail?.takeIf(String::isNotBlank)
+    }
+} catch (_: SerializationException) {
+    null
+} catch (_: IOException) {
+    null
 }

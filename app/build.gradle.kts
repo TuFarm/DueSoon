@@ -25,10 +25,15 @@ android {
 
     buildTypes {
         debug {
+            // Chạy không cần server bằng -PuseFakeApi=true. Tách dữ liệu khỏi bản dùng API thật.
+            val useFakeApi = providers.gradleProperty("useFakeApi").orNull.toBoolean()
+            buildConfigField("boolean", "USE_FAKE_API", useFakeApi.toString())
+            if (useFakeApi) applicationIdSuffix = ".fake"
             // 10.0.2.2 = localhost của máy tính khi chạy trên emulator.
             buildConfigField("String", "BASE_URL", "\"http://10.0.2.2:8000/\"")
         }
         release {
+            buildConfigField("boolean", "USE_FAKE_API", "false")
             // TODO(Tú – tuần 4): thay bằng URL server đã deploy (Render/Railway).
             buildConfigField("String", "BASE_URL", "\"https://duesoon.example.com/\"")
             optimization {

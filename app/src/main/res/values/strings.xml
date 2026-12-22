@@ -9,4 +9,84 @@
     <!-- Chung -->
     <string name="action_retry">Thử lại</string>
     <string name="action_back">Quay lại</string>
+
+    <!-- Tài khoản -->
+    <string name="auth_login">Đăng nhập</string>
+    <string name="auth_register">Đăng ký</string>
+    <string name="auth_create_account">Tạo tài khoản</string>
+    <string name="auth_login_hint">Đăng nhập để theo dõi hạn nộp bài.</string>
+    <string name="auth_register_hint">Dùng email của bạn để đăng ký DueSoon.</string>
+    <string name="auth_fake_hint">Bản thử nghiệm · Chỉ dùng thông tin giả</string>
+    <string name="auth_new_user">Chưa có tài khoản?</string>
+    <string name="auth_existing_user">Đã có tài khoản?</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Mật khẩu</string>
+    <string name="auth_name">Tên hiển thị</string>
+    <string name="auth_show_password">Hiện mật khẩu</string>
+    <string name="auth_hide_password">Ẩn mật khẩu</string>
+    <string name="auth_password_hint">Ít nhất 6 ký tự</string>
+    <string name="auth_invalid_name">Tên hiển thị phải có từ 1 đến 100 ký tự.</string>
+    <string name="auth_invalid_email">Nhập địa chỉ email hợp lệ.</string>
+    <string name="auth_invalid_password">Mật khẩu phải có ít nhất 6 ký tự.</string>
+    <string name="auth_invalid_credentials">Email hoặc mật khẩu không đúng.</string>
+    <string name="auth_duplicate_email">Email này đã được đăng ký.</string>
+    <string name="session_expired">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</string>
+    <string name="session_logout_failed">Không thể xoá phiên đăng nhập.</string>
+
+    <!-- Kết nối -->
+    <string name="network_offline">Không có kết nối Internet</string>
+    <string name="network_local_denied">Cần cấp quyền Thiết bị ở gần cho DueSoon trong Cài đặt để kết nối máy chủ cục bộ.</string>
+    <string name="network_unreachable">Không kết nối được với máy chủ. Hãy kiểm tra kết nối mạng.</string>
+    <string name="network_timeout">Máy chủ phản hồi quá lâu.</string>
+    <string name="network_unknown">Không thể hoàn tất yêu cầu.</string>
+    <string name="network_invalid">Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.</string>
+    <string name="network_forbidden">Bạn không có quyền thực hiện thao tác này.</string>
+    <string name="network_not_found">Không tìm thấy dữ liệu.</string>
+    <string name="network_conflict">Dữ liệu đã tồn tại.</string>
+    <string name="network_server">Máy chủ tạm thời không xử lý được yêu cầu.</string>
+
+    <!-- Bài tập (Khôi) -->
+    <string name="assignment_personal">Cá nhân</string>
+    <string name="assignment_overdue_at">Quá hạn · %1$s</string>
+    <string name="assignment_due_in_minutes">Còn %1$d phút · %2$s</string>
+    <string name="assignment_due_in_hours">Còn %1$d giờ · %2$s</string>
+    <string name="assignment_due_in_days">Còn %1$d ngày · %2$s</string>
+    <string name="assignment_completed_at">Đã xong · %1$s</string>
+    <string name="assignment_remaining_count">Còn %1$d bài chưa xong</string>
+    <string name="assignment_all_done">Đã hoàn thành tất cả bài tập</string>
+    <string name="assignment_add">Thêm bài tập</string>
+    <string name="assignment_search_placeholder">Tìm theo tiêu đề bài tập</string>
+    <string name="assignment_clear_search">Xoá từ khoá</string>
+    <string name="assignment_filter_all">Tất cả</string>
+    <string name="assignment_filter_incomplete">Chưa xong</string>
+    <string name="assignment_filter_completed">Đã xong</string>
+    <string name="assignment_sort_label">Sắp xếp</string>
+    <string name="assignment_sort_due_asc">Hạn nộp gần nhất</string>
+    <string name="assignment_sort_due_desc">Hạn nộp xa nhất</string>
+    <string name="assignment_empty_title">Chưa có bài tập nào</string>
+    <string name="assignment_empty_subtitle">Bấm nút thêm để tạo bài tập đầu tiên của bạn.</string>
+    <string name="assignment_filter_empty_title">Không tìm thấy bài tập phù hợp</string>
+    <string name="assignment_filter_empty_subtitle">Thử đổi từ khoá hoặc xoá bộ lọc đang chọn.</string>
+    <string name="assignment_clear_filters">Xoá bộ lọc</string>
+    <string name="assignment_detail_title">Chi tiết bài tập</string>
+    <string name="assignment_select_prompt_title">Chọn một bài tập</string>
+    <string name="assignment_select_prompt_subtitle">Bấm vào một bài tập trong danh sách để xem hạn nộp, ghi chú hoặc chỉnh sửa.</string>
+    <string name="assignment_status_completed">Đã hoàn thành</string>
+    <string name="assignment_status_incomplete">Chưa hoàn thành</string>
+    <string name="assignment_deadline_label">Hạn nộp</string>
+    <string name="assignment_note_label">Ghi chú</string>
+    <string name="assignment_no_note">Chưa có ghi chú cho bài tập này.</string>
+    <string name="assignment_edit">Sửa bài tập</string>
+    <string name="assignment_delete">Xoá bài tập</string>
+    <string name="assignment_cancel">Huỷ</string>
+    <string name="assignment_delete_confirm_title">Xoá bài tập?</string>
+    <string name="assignment_delete_confirm_body">Bạn có chắc muốn xoá \"%1$s\" không?</string>
+    <string name="assignment_shared_readonly_hint">Bài tập của lớp học chung — chỉ lớp trưởng được sửa hoặc xoá.</string>
+    <string name="assignment_msg_done">Đã đánh dấu hoàn thành</string>
+    <string name="assignment_msg_undone">Đã bỏ đánh dấu</string>
+    <string name="assignment_msg_deleted">Đã xoá bài tập</string>
+    <string name="assignment_err_load">Không thể tải danh sách bài tập. Vui lòng thử lại.</string>
+    <string name="assignment_err_refresh">Không thể đồng bộ dữ liệu. Vui lòng thử lại.</string>
+    <string name="assignment_err_toggle">Không thể cập nhật trạng thái. Vui lòng thử lại.</string>
+    <string name="assignment_err_delete">Không thể xoá bài tập. Vui lòng thử lại.</string>
 </resources>
