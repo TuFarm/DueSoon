@@ -39,5 +39,4 @@ server/.env
 gradle/gradle-daemon-jvm.properties
 gradle/wrapper/gradle-wrapper.properties
 gradle.properties
-server/.env.example
 
