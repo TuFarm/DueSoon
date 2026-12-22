@@ -45,7 +45,7 @@ pip install -r requirements.txt
 copy .env.example .env                               # macOS/Linux: cp; rồi điền DATABASE_URL, JWT_SECRET
 uvicorn app.main:app --reload                        # http://localhost:8000/docs
 python seed.py                                       # nạp dữ liệu demo, chạy lại bao nhiêu lần cũng được
-pytest                                               # 62 test, luôn chạy trên SQLite tạm, không đụng MySQL
+pytest                                               # luôn chạy trên SQLite tạm, không đụng MySQL
 ```
 - Trên emulator, app gọi server local qua `http://10.0.2.2:8000/` (`BuildConfig.BASE_URL`, bản debug).
 - Thiếu `JWT_SECRET` thì server không khởi động, đây là chủ ý. Chưa cài MySQL thì xoá dòng `DATABASE_URL` trong `.env`, server sẽ tự dùng SQLite `duesoon_dev.db` để thử nhanh.

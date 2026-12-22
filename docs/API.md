@@ -100,6 +100,7 @@ Bài được trả về khi người gọi **thấy** bài đó (bài cá nhân
 - Vì sao: bài sửa offline lúc 10:00 nhưng 12:00 mới đẩy lên, nếu lọc theo giờ điện thoại thì máy khác (đã đồng bộ tới 11:00) sẽ bỏ sót bài đó.
 - App chỉ cần: **`lastSyncAt` = `updated_at` lớn nhất trong kết quả GET** (danh sách rỗng thì giữ nguyên), lần sau gửi lại làm `since`. So sánh bằng `Instant`, không so chuỗi (server có thể bỏ phần lẻ giây khi bằng 0).
 - Một bài có thể được trả lại lần nữa ở lần đồng bộ sau; app ghi đè bản giống hệt là vô hại.
+- **Khi pull, app không so `updated_at` với bản local** (hai đồng hồ khác nhau): ghi đè bản local đang SYNCED, giữ nguyên bản đang PENDING/DELETED. Push chạy trước pull, nên xung đột do server quyết ở PUT ("bản mới hơn thắng") và PUT trả lại bản đúng để app lưu.
 
 ### PUT /assignments/{id}
 Upsert theo UUID do app tạo. Bài có `course_id` thì chỉ owner của lớp được tạo/sửa.

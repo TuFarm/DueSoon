@@ -82,7 +82,7 @@ DueSoon/
 
 **Đồng bộ (SyncWorker):**
 1. **Push**: `getPending()`. Bản PENDING gửi lên bằng `PUT /assignments/{id}`, bản DELETED bằng `DELETE`. Thành công thì đánh dấu SYNCED, thất bại thì giữ nguyên PENDING và `Result.retry()`.
-2. **Pull**: `GET /assignments?since=lastSyncAt`. Bản server có `updatedAt` mới hơn sẽ ghi đè bản local.
+2. **Pull**: `GET /assignments?since=lastSyncAt`. Ghi đè bản local đang **SYNCED** bằng bản server (kể cả `deleted = true` thì xoá local). Bản local đang **PENDING/DELETED** thì giữ nguyên: không so `updatedAt` ở đây, vì server trả giờ server còn local là giờ điện thoại. Lần push sau server tự quyết "bản mới hơn thắng" và trả lại bản đúng.
 3. Lưu `lastSyncAt` vào DataStore: lấy `updated_at` **lớn nhất** trong kết quả pull (đây là giờ server), danh sách rỗng thì giữ nguyên. Xem `docs/API.md`, mục GET /assignments.
 4. Nếu có bài mới của lớp thì gọi `NotificationHelper.showNewClassAssignment()`.
 
