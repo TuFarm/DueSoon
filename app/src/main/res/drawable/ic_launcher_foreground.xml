@@ -1,20 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icon tạm: vòng tròn + dấu tick. Bảo thay bằng icon thật ở tuần 1. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <group android:rotation="-10" android:pivotX="54" android:pivotY="54">
+        <path
+            android:fillColor="#BBD9FF"
+            android:pathData="M27,28h41a7,7 0,0 1,7 7v47a7,7 0,0 1,-7 7h-41a7,7 0,0 1,-7 -7v-47a7,7 0,0 1,7 -7z" />
+    </group>
+    <group android:rotation="9" android:pivotX="54" android:pivotY="54">
+        <path
+            android:fillColor="#E4F0FF"
+            android:pathData="M37,20h38a7,7 0,0 1,7 7v49a7,7 0,0 1,-7 7h-38a7,7 0,0 1,-7 -7v-49a7,7 0,0 1,7 -7z" />
+    </group>
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="5"
-        android:pathData="M54,32a22,22 0,1 1,0 44a22,22 0,1 1,0 -44z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M31,24h39a7,7 0,0 1,7 7v48a7,7 0,0 1,-7 7h-39a7,7 0,0 1,-7 -7v-48a7,7 0,0 1,7 -7z" />
+    <path android:fillColor="#0667DB" android:pathData="M35,39h25v4h-25zM35,51h33v4h-33z" />
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FFC857"
-        android:strokeWidth="5"
+        android:fillColor="#86E3A6"
+        android:strokeColor="#0C5B2C"
+        android:strokeWidth="1.5"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M44,55l7,7l14,-15" />
+        android:pathData="M36,70l8,8l20,-22l-4,-4l-16,18l-4,-4z" />
 </vector>
