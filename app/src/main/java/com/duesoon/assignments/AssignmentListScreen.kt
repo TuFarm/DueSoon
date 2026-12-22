@@ -44,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -290,6 +292,14 @@ private fun AssignmentListTopBar(
 
     TopAppBar(
         scrollBehavior = scrollBehavior,
+        navigationIcon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_duesoon_mark),
+                contentDescription = null,
+                tint = Color.Unspecified,
+                modifier = Modifier.padding(start = 16.dp),
+            )
+        },
         title = {
             Column {
                 Text(text = stringResource(R.string.nav_assignments))

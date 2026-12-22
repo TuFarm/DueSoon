@@ -7,7 +7,7 @@ IT133IU – Mobile Application Development – Group Project 2026 · Tú, Toàn,
 - **App:** Kotlin + Jetpack Compose (100%, không XML layout) + Material 3, MVVM, Hilt, Room, WorkManager, Retrofit
 - **Server:** Python FastAPI + MySQL, JWT
 
-> 🚧 Đang ở giai đoạn boilerplate: các màn hình còn là placeholder, mỗi thành viên phát triển phần của mình. Xem [docs/PHAN_CONG.md](docs/PHAN_CONG.md).
+> [TODO: nhóm cập nhật trạng thái triển khai trước khi công bố repo.]
 
 ## Bắt đầu nhanh
 
@@ -73,3 +73,31 @@ Trên emulator, app gọi server local qua `http://10.0.2.2:8000/` (`BuildConfig
 4. Mở Pull Request vào `main`, điền checklist, chờ 1 người review.
 
 <!-- TODO(Bảo – tuần 5): ảnh chụp màn hình, tài khoản demo, link server đã deploy. -->
+
+## Ảnh chụp màn hình
+
+| Màn hình | Dọc | Ngang |
+|---|---|---|
+| Bài tập | [TODO] | [TODO] |
+| Lớp học | [TODO] | [TODO] |
+| Chi tiết lớp | [TODO] | [TODO] |
+
+## Server và tài khoản demo
+
+- URL server public: [TODO: Tú bổ sung sau khi deploy]
+- Tài khoản demo: [TODO: Tú bổ sung sau khi seed dữ liệu]
+
+## Thành viên
+
+| Thành viên | Phụ trách |
+|---|---|
+| Tú | Backend và API |
+| Toàn | Mạng và đăng nhập |
+| Trí | Dữ liệu và đồng bộ |
+| Khôi | Danh sách bài tập |
+| Đăng | Form và nhắc nhở |
+| Bảo | Giao diện, điều hướng và lớp học chung |
+
+## Nhật ký AI
+
+Xem [AI_LOG.md](AI_LOG.md).

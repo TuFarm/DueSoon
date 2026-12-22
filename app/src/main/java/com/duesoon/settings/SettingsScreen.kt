@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -35,7 +36,12 @@ import java.util.Locale
 
 /** Quyền Android thuộc Route, trạng thái và nghiệp vụ thuộc ViewModel. */
 @Composable
-fun SettingsRoute(onLoggedOut: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsRoute(
+    onLoggedOut: () -> Unit,
+    darkTheme: Boolean = false,
+    onDarkThemeChange: (Boolean) -> Unit = {},
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -46,6 +52,8 @@ fun SettingsRoute(onLoggedOut: () -> Unit, viewModel: SettingsViewModel = hiltVi
 
     SettingsScreen(
         state = state,
+        darkTheme = darkTheme,
+        onDarkThemeChange = onDarkThemeChange,
         onToggle = { enabled ->
             if (!enabled) viewModel.onRemindersEnabled(false)
             else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -81,6 +89,8 @@ fun SettingsScreen(
     onMessageShown: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
     onTestReminder: () -> Unit,
+    darkTheme: Boolean = false,
+    onDarkThemeChange: (Boolean) -> Unit = {},
     showTestButton: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -128,6 +138,15 @@ fun SettingsScreen(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    Text(stringResource(com.duesoon.R.string.settings_appearance_title),
+                        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    Card(Modifier.fillMaxWidth()) {
+                        ListItem(
+                            headlineContent = { Text(stringResource(com.duesoon.R.string.settings_dark_mode_title)) },
+                            supportingContent = { Text(stringResource(com.duesoon.R.string.settings_dark_mode_summary)) },
+                            trailingContent = { Switch(checked = darkTheme, onCheckedChange = onDarkThemeChange) },
+                        )
+                    }
                     Text("Thông báo", style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary)
                     Card(Modifier.fillMaxWidth()) {

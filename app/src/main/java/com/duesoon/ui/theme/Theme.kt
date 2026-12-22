@@ -32,6 +32,14 @@ private val LightColors = lightColorScheme(
     surfaceVariant = SurfaceVariantLight,
     onSurfaceVariant = OnSurfaceVariantLight,
     outline = OutlineLight,
+    outlineVariant = OutlineVariantLight,
+    surfaceContainer = SurfaceContainerLight,
+    surfaceContainerLow = SurfaceContainerLowLight,
+    surfaceContainerHigh = SurfaceContainerHighLight,
+    surfaceContainerHighest = SurfaceContainerHighLight,
+    surfaceContainerLowest = SurfaceLight,
+    surfaceDim = SurfaceContainerLight,
+    surfaceBright = SurfaceLight,
 )
 
 private val DarkColors = darkColorScheme(
@@ -56,12 +64,20 @@ private val DarkColors = darkColorScheme(
     surfaceVariant = SurfaceVariantDark,
     onSurfaceVariant = OnSurfaceVariantDark,
     outline = OutlineDark,
+    outlineVariant = OutlineVariantDark,
+    surfaceContainer = SurfaceContainerDark,
+    surfaceContainerLow = SurfaceContainerLowDark,
+    surfaceContainerHigh = SurfaceContainerHighDark,
+    surfaceContainerHighest = SurfaceContainerHighDark,
+    surfaceContainerLowest = BackgroundDark,
+    surfaceDim = BackgroundDark,
+    surfaceBright = SurfaceContainerHighDark,
 )
 
 /**
  * Theme gốc của DueSoon. Bọc toàn bộ UI trong MainActivity và trong mọi @Preview.
  *
- * @param darkTheme bật dark mode (mặc định theo hệ thống).
+ * @param darkTheme bật dark mode (mặc định theo giao diện hệ thống Android; mặc định mới là light).
  * @param dynamicColor dùng màu theo hình nền trên Android 12+ (mặc định tắt để giữ màu nhóm).
  *
  * Owner: Bảo.
