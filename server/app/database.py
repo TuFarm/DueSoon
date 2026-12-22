@@ -2,6 +2,8 @@
 
 DATABASE_URL đọc từ biến môi trường (file .env khi chạy local).
 Nếu không đặt, dùng SQLite để test nhanh – production luôn là MySQL.
+MySQL online (TiDB Cloud, Aiven...) bắt buộc TLS: thêm `?ssl_ca=<đường dẫn CA>` vào cuối URL
+(xem .env.example).
 """
 import os
 from collections.abc import Generator
@@ -14,8 +16,13 @@ load_dotenv()
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./duesoon_dev.db")
 
-_connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
-engine = create_engine(DATABASE_URL, pool_pre_ping=True, connect_args=_connect_args)
+_is_sqlite = DATABASE_URL.startswith("sqlite")
+engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True,  # kiểm tra kết nối trước khi dùng (MySQL online hay tự cắt kết nối rảnh)
+    pool_recycle=280,  # mở lại kết nối sau ~5 phút, trước khi server MySQL đóng nó
+    connect_args={"check_same_thread": False} if _is_sqlite else {},
+)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

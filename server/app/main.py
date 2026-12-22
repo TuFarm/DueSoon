@@ -8,10 +8,12 @@ from fastapi import FastAPI
 from . import models  # noqa: F401  (đăng ký các bảng với Base.metadata)
 from .database import Base, engine
 from .routers import assignments, auth, courses
+from .security import jwt_secret
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    jwt_secret()  # thiếu JWT_SECRET thì dừng ngay khi khởi động, không đợi tới lúc đăng nhập
     # Đơn giản cho đồ án: tự tạo bảng khi khởi động. (Dự án lớn nên dùng Alembic.)
     Base.metadata.create_all(bind=engine)
     yield

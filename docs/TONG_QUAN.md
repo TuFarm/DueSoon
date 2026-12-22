@@ -63,7 +63,8 @@ Chi tiết: [CAU_TRUC_CODE.md](CAU_TRUC_CODE.md). API: [API.md](API.md).
 | [GIAI_DOAN.md](GIAI_DOAN.md) | 6 giai đoạn (tuần 1–6), mốc bàn giao giữa các thành viên |
 | [RANG_BUOC.md](RANG_BUOC.md) | Quy tắc bắt buộc: không XML, kiến trúc, checklist PR, quy tắc dùng AI |
 | [CAU_TRUC_CODE.md](CAU_TRUC_CODE.md) | Cây thư mục, mẫu Route → Screen, thêm màn hình mới thế nào |
-| [API.md](API.md) | Danh sách endpoint + JSON mẫu (bản nháp, Tú chốt) |
+| [API.md](API.md) | Danh sách endpoint + JSON mẫu, quy tắc đồng bộ (v1, Tú giữ) |
+| [DEPLOY.md](DEPLOY.md) | Deploy server lên máy host qua Cloudflare Tunnel, tài khoản demo |
 | [AI_CONTEXT.md](AI_CONTEXT.md) | Khối ngữ cảnh để dán vào ChatGPT/Claude/Gemini + mẹo prompt |
 | [PROMPTS.md](PROMPTS.md) | Prompt AI gợi ý cho từng thành viên |
 | [../AGENTS.md](../AGENTS.md) | Ngữ cảnh tiếng Anh cho AI agent tự đọc (Claude Code, Copilot...) |

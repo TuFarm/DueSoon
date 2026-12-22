@@ -6,8 +6,8 @@ pymysql>=1.1
 cryptography>=42          # cần cho xác thực MySQL 8 (caching_sha2_password)
 pydantic[email]>=2.7
 python-dotenv>=1.0
-passlib[bcrypt]>=1.7.4     # hash mật khẩu (Tú – tuần 2)
-python-jose[cryptography]>=3.3  # JWT (Tú – tuần 2)
+bcrypt>=4.2               # hash mật khẩu (gọi trực tiếp, không qua passlib)
+python-jose[cryptography]>=3.4  # JWT (>=3.4 đã vá lỗi bảo mật)
 
 # Test
 pytest>=8

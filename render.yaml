@@ -1,0 +1,24 @@
+# Render Blueprint cho server DueSoon (FastAPI). Owner: Tú.
+# Render > New > Blueprint > chọn repo này. Render tự đọc file này ở thư mục gốc repo.
+# MySQL KHÔNG chạy trên Render: dùng MySQL online miễn phí (TiDB Cloud / Aiven) rồi dán URL
+# vào DATABASE_URL trên dashboard (sync: false = không lưu giá trị trong Git).
+services:
+  - type: web
+    name: duesoon-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: server
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DATABASE_URL
+        sync: false  # nhập tay trên dashboard, ví dụ trong server/.env.example
+      - key: JWT_SECRET
+        generateValue: true  # Render tự sinh chuỗi ngẫu nhiên
+      - key: JWT_EXPIRE_DAYS
+        value: "7"
