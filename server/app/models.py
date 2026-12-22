@@ -2,6 +2,11 @@
 
 Mọi id là UUID dạng chuỗi 36 ký tự. Riêng assignments.id do APP tạo (để upsert offline).
 Thời gian lưu theo UTC (kiểu UTCDateTime bên dưới).
+
+Hai loại thời gian ở bảng assignments / assignment_status:
+- updated_at: giờ SỬA trên điện thoại (app gửi lên) -> dùng để so "bản mới hơn thắng".
+- server_updated_at: giờ SERVER nhận bản ghi -> dùng cho GET ?since. Không dùng giờ điện thoại
+  ở đây được: bài sửa offline lúc 10:00 nhưng 12:00 mới đẩy lên sẽ bị máy khác (đã đồng bộ tới 11:00) bỏ sót.
 """
 import uuid
 from datetime import datetime, timezone
@@ -18,7 +23,7 @@ def _uuid() -> str:
     return str(uuid.uuid4())
 
 
-def _now() -> datetime:
+def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
@@ -56,7 +61,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     display_name: Mapped[str] = mapped_column(String(100))
-    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now)
 
 
 class Course(Base):
@@ -67,7 +72,7 @@ class Course(Base):
     code: Mapped[str] = mapped_column(String(20))
     join_code: Mapped[str] = mapped_column(String(6), unique=True, index=True)
     owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now)
 
 
 class CourseMember(Base):
@@ -76,7 +81,7 @@ class CourseMember(Base):
     course_id: Mapped[str] = mapped_column(ForeignKey("courses.id"), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
     role: Mapped[str] = mapped_column(String(10), default="MEMBER")  # OWNER | MEMBER
-    joined_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    joined_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now)
 
 
 class Assignment(Base):
@@ -88,7 +93,8 @@ class Assignment(Base):
     due_at: Mapped[datetime] = mapped_column(UTCDateTime())
     course_id: Mapped[str | None] = mapped_column(ForeignKey("courses.id"), nullable=True)
     owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now)
+    server_updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, index=True)
     deleted: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
@@ -100,4 +106,5 @@ class AssignmentStatus(Base):
     assignment_id: Mapped[str] = mapped_column(ForeignKey("assignments.id"), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
     completed: Mapped[bool] = mapped_column(Boolean, default=False)
-    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now)
+    server_updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, index=True)

@@ -89,11 +89,17 @@ Lỗi: `401` sai email hoặc mật khẩu.
 ```
 `completed` là trạng thái của **người gọi API** (bảng `assignment_status`).
 
-Bài được trả về khi người gọi **thấy** bài đó (bài cá nhân của mình, hoặc bài của lớp mình đang là thành viên) **và** một trong hai điều sau xảy ra sau `since`:
-- bài thay đổi (`assignments.updated_at > since`), hoặc
-- trạng thái hoàn thành **của chính người gọi** thay đổi (`assignment_status.updated_at > since`). Nhờ vậy đánh dấu "xong" trên máy A sẽ đồng bộ sang máy B.
+Bài được trả về khi người gọi **thấy** bài đó (bài cá nhân của mình, hoặc bài của lớp mình đang là thành viên) **và** một trong ba điều sau xảy ra sau `since`:
+- bài được tạo / sửa / xoá trên server, hoặc
+- trạng thái hoàn thành **của chính người gọi** thay đổi. Nhờ vậy đánh dấu "xong" trên máy A sẽ đồng bộ sang máy B, hoặc
+- người gọi **mới vào lớp** của bài đó. Nhờ vậy người vào lớp muộn vẫn nhận được các bài cũ của lớp.
 
-Item trả về có `updated_at` = giá trị lớn hơn trong hai mốc trên, để app lưu `lastSyncAt` = `updated_at` lớn nhất nhận được.
+**Hai loại thời gian (quan trọng cho SyncWorker):**
+- `updated_at` mà app **gửi lên** (PUT) = giờ sửa trên điện thoại. Server chỉ dùng nó để so "bản mới hơn thắng".
+- `updated_at` mà server **trả về** (GET và PUT) = **giờ server** gần nhất có thay đổi liên quan tới bài đó với người gọi. `since` cũng được so với giờ server.
+- Vì sao: bài sửa offline lúc 10:00 nhưng 12:00 mới đẩy lên, nếu lọc theo giờ điện thoại thì máy khác (đã đồng bộ tới 11:00) sẽ bỏ sót bài đó.
+- App chỉ cần: **`lastSyncAt` = `updated_at` lớn nhất trong kết quả GET** (danh sách rỗng thì giữ nguyên), lần sau gửi lại làm `since`. So sánh bằng `Instant`, không so chuỗi (server có thể bỏ phần lẻ giây khi bằng 0).
+- Một bài có thể được trả lại lần nữa ở lần đồng bộ sau; app ghi đè bản giống hệt là vô hại.
 
 ### PUT /assignments/{id}
 Upsert theo UUID do app tạo. Bài có `course_id` thì chỉ owner của lớp được tạo/sửa.
@@ -108,7 +114,7 @@ Upsert theo UUID do app tạo. Bài có `course_id` thì chỉ owner của lớp
 }
 // 200 Response: một AssignmentOut như ở GET
 ```
-Lỗi: `403` không phải owner của lớp; `404` `course_id` không tồn tại.
+Lỗi: `403` không phải owner của lớp; `404` `course_id` không tồn tại; `422` `{id}` không phải UUID.
 
 Quy tắc:
 - Bài **chưa có** trên server → tạo mới, `owner_id` = người gọi.
@@ -119,7 +125,8 @@ Quy tắc:
   - Bài đã xoá mềm mà được PUT với `updated_at` mới hơn → khôi phục (`deleted = false`).
 
 ### DELETE /assignments/{id}
-Xoá mềm (`deleted = true`, `updated_at` = giờ server). Trả `204 No Content`.
+Xoá mềm (`deleted = true`). Trả `204 No Content`.
+Bản sửa offline có giờ sửa **trước** lúc xoá sẽ không làm bài sống lại; chỉ bản sửa sau lúc xoá mới khôi phục bài.
 Cùng quyền như PUT (bài cá nhân: chủ bài; bài lớp: owner của lớp), sai quyền → `403`.
 Bài không tồn tại hoặc đã xoá → vẫn `204` (xoá lặp lại không lỗi, để SyncWorker đẩy lại an toàn).
 
@@ -130,6 +137,8 @@ Bài không tồn tại hoặc đã xoá → vẫn `204` (xoá lặp lại khôn
 ```
 Trả `204 No Content`. Chỉ người thấy bài (chủ bài cá nhân / thành viên lớp) được gọi; không thấy bài → `404`.
 Cũng áp dụng "bản mới hơn thắng": `updated_at` cũ hơn hoặc bằng bản trên server thì bỏ qua (vẫn `204`).
+Bài đã xoá mềm → bỏ qua, vẫn `204` (để SyncWorker không thử lại mãi).
+Chỉ đổi trạng thái **của người gọi**; bài chung không bị coi là "đã sửa", nên các thành viên khác không phải tải lại.
 
 ## Courses
 
@@ -178,8 +187,8 @@ Chỉ owner gọi được (`403` nếu không phải owner, `404` nếu lớp k
 | `users` | id, email (unique, lưu chữ thường), password_hash (bcrypt), display_name, created_at |
 | `courses` | id, name, code, join_code (unique, 6 ký tự), owner_id → users, created_at |
 | `course_members` | course_id, user_id, role (OWNER/MEMBER), joined_at |
-| `assignments` | id (UUID), title, note, due_at, course_id (null = bài cá nhân), owner_id, updated_at, deleted (bool) |
-| `assignment_status` | assignment_id, user_id, completed (bool), updated_at |
+| `assignments` | id (UUID), title, note, due_at, course_id (null = bài cá nhân), owner_id, updated_at (giờ sửa ở app), server_updated_at (giờ server, dùng cho `since`), deleted (bool) |
+| `assignment_status` | assignment_id, user_id, completed (bool), updated_at (giờ sửa ở app), server_updated_at (giờ server) |
 
 Mọi cột thời gian lưu dạng UTC (MySQL `DATETIME(6)`, không kèm múi giờ); server tự gắn UTC khi đọc ra.
 
