@@ -7,28 +7,18 @@ import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
-/**
- * Đồng bộ hai chiều giữa Room và server.
- *
- * TODO(Trí – tuần 3), thuật toán:
- * 1. PUSH: lấy `getPending()`; PENDING -> PUT /assignments/{id}; DELETED -> DELETE.
- *    Thành công -> markSynced / hardDelete. Thất bại -> giữ nguyên PENDING, trả về Result.retry().
- * 2. PULL: GET /assignments?since=lastSyncAt (lưu trong DataStore).
- *    Với mỗi item: nếu server.updatedAt > local.updatedAt -> ghi đè (bản mới hơn thắng).
- * 3. Lưu lastSyncAt = thời điểm bắt đầu pull.
- * 4. (Tuần 4) Bài mới của lớp -> gọi NotificationHelper.showNewClassAssignment() của Đăng.
- *
- * Inject thêm dependency bằng constructor (AssignmentDao, ApiService, ...).
- */
+/** Runs [SyncEngine] in the background through WorkManager. */
 @HiltWorker
 class SyncWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
+    private val engine: SyncEngine,
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result {
-        // TODO(Trí – tuần 3): cài đặt push + pull như mô tả ở trên.
-        return Result.success()
+    override suspend fun doWork(): Result = when (engine.sync()) {
+        SyncOutcome.RETRY -> Result.retry()
+        // A failed work would also fail the syncs appended after it, so FAILED returns success.
+        SyncOutcome.SUCCESS, SyncOutcome.FAILED -> Result.success()
     }
 
     companion object {
