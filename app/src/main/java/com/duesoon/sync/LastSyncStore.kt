@@ -21,6 +21,10 @@ interface LastSyncStore {
     suspend fun readKnownCourses(): Set<String>
     suspend fun writeKnownCourses(ids: Set<String>)
 
+    /** Rows that were on the device at the last sign-out; `null` if never recorded. */
+    suspend fun readSignedOutIds(): Set<String>?
+    suspend fun writeSignedOutIds(ids: Set<String>)
+
     /** Forgets the cursor and the known classes, so the next pull starts from scratch. */
     suspend fun reset()
 }
@@ -30,6 +34,7 @@ class DataStoreLastSyncStore(private val store: DataStore<Preferences>) : LastSy
     private val lastSyncAt = stringPreferencesKey("last_sync_at")
     private val owner = stringPreferencesKey("owner_id")
     private val knownCourses = stringSetPreferencesKey("known_course_ids")
+    private val signedOutIds = stringSetPreferencesKey("signed_out_ids")
 
     override suspend fun read(): String? = store.data.first()[lastSyncAt]
 
@@ -48,6 +53,12 @@ class DataStoreLastSyncStore(private val store: DataStore<Preferences>) : LastSy
 
     override suspend fun writeKnownCourses(ids: Set<String>) {
         store.edit { it[knownCourses] = ids }
+    }
+
+    override suspend fun readSignedOutIds(): Set<String>? = store.data.first()[signedOutIds]
+
+    override suspend fun writeSignedOutIds(ids: Set<String>) {
+        store.edit { it[signedOutIds] = ids }
     }
 
     override suspend fun reset() {

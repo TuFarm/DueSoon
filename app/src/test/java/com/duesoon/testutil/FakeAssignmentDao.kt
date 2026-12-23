@@ -23,6 +23,8 @@ class FakeAssignmentDao : AssignmentDao {
 
     override suspend fun getPending() = rows.value.values.filter { it.syncState != SyncState.SYNCED }
 
+    override suspend fun getAllIds() = rows.value.keys.toList()
+
     override suspend fun clearAll() {
         rows.value = emptyMap()
     }

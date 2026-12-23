@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.duesoon.auth.SessionEvent
 import com.duesoon.auth.SessionManager
+import com.duesoon.sync.SyncEngine
 import com.duesoon.sync.SyncScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,9 @@ class DueSoonApp : Application(), Configuration.Provider {
     @Inject
     lateinit var syncScheduler: SyncScheduler
 
+    @Inject
+    lateinit var syncEngine: SyncEngine
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
@@ -41,7 +45,12 @@ class DueSoonApp : Application(), Configuration.Provider {
         syncScheduler.schedulePeriodic()
         // Do not wait for the periodic run. `events` replays, so this also syncs on app start.
         appScope.launch {
-            sessionManager.events.collect { if (it == SessionEvent.SignedIn) syncScheduler.syncNow() }
+            sessionManager.events.collect {
+                when (it) {
+                    SessionEvent.SignedIn -> syncScheduler.syncNow()
+                    SessionEvent.SignedOut -> syncEngine.onSignedOut()
+                }
+            }
         }
     }
 

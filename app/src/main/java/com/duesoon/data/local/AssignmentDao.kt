@@ -26,6 +26,9 @@ interface AssignmentDao {
     @Query("SELECT * FROM assignments WHERE syncState != 'SYNCED'")
     suspend fun getPending(): List<AssignmentEntity>
 
+    @Query("SELECT id FROM assignments")
+    suspend fun getAllIds(): List<String>
+
     @Query("DELETE FROM assignments")
     suspend fun clearAll()
 

@@ -53,6 +53,11 @@ class SyncEngine @Inject constructor(
         outcome
     }
 
+    /** Remembers which rows belong to the account that just signed out. */
+    suspend fun onSignedOut() = mutex.withLock {
+        lastSync.writeSignedOutIds(assignments.getAllIds().toSet())
+    }
+
     private suspend fun run(): SyncOutcome {
         // Never push before knowing whose data is on the device.
         when (val result = safeApiCall { api.me() }) {
@@ -87,13 +92,20 @@ class SyncEngine @Inject constructor(
 
     /**
      * Drops the previous account's data when a different user signs in. Signing out alone keeps
-     * it, so an expired token does not lose unsynced changes.
+     * it, so an expired token does not lose unsynced changes. Rows added after the sign-out
+     * belong to the new user and are kept.
      */
     private suspend fun switchOwner(userId: String) {
         val previous = lastSync.readOwner()
         if (previous == userId) return
         if (previous != null) {
-            assignments.clearAll()
+            val old = lastSync.readSignedOutIds()
+            if (old == null) {
+                assignments.clearAll()
+            } else {
+                // Chunked: older SQLite limits the number of query parameters.
+                old.chunked(500).forEach { assignments.hardDelete(it) }
+            }
             courses.clear()
             lastSync.reset()
         }

@@ -26,6 +26,14 @@ class FakeLastSyncStore : LastSyncStore {
         courses = ids
     }
 
+    private var signedOut: Set<String>? = null
+
+    override suspend fun readSignedOutIds() = signedOut
+
+    override suspend fun writeSignedOutIds(ids: Set<String>) {
+        signedOut = ids
+    }
+
     override suspend fun reset() {
         since = null
         courses = emptySet()

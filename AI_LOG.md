@@ -28,9 +28,8 @@ Cột "Đã sửa / kiểm tra" ghi rõ mình đã chỉnh gì, test gì, hiểu
 
 | Ngày | Công cụ | Dùng làm gì | File liên quan | Đã sửa / kiểm tra |
 |---|---|---|---|---|
-| 2026-12-23 | Claude | Viết Repository thật, đồng bộ (SyncEngine, SyncWorker, SyncScheduler), báo bài mới của lớp, syncStatus, DAO giả và 3 test Repository | `data/local/*Dao.kt`, `data/repo/*`, `sync/*`, `di/SyncModule.kt`, `di/RepositoryModule.kt`, `DueSoonApp.kt`, test | (Trí điền sau khi build và đọc lại code) |
-| 2026-12-23 | Claude Code | Áp patch phần dữ liệu và đồng bộ vào nhánh `tri/data-sync`, build và chạy test, viết lại comment của patch bằng tiếng Anh ngắn gọn, bỏ một dòng thừa trong test gây cảnh báo biên dịch | Các file ở dòng trên | Patch áp không xung đột. `testDebugUnitTest assembleDebug` đạt 65/65 test, gồm 3 test Repository bắt buộc; 2 lệnh kiểm tra "không XML" ra rỗng. Không đổi logic của patch. Chưa chạy trên máy ảo và chưa thử với server thật; Trí cần tự kiểm tra và đọc lại code. |
-| 2026-12-24 | Claude | Sửa 3 lỗi đồng bộ: xoá dữ liệu cũ khi tài khoản khác đăng nhập, không dồn thông báo khi vào lớp mới, báo được bài đầu tiên của lớp; thêm 4 test | `sync/*`, `data/local/AssignmentDao.kt`, test | (Trí điền sau khi build và đọc lại code) |
+| 2026-12-23 | Claude, Claude Code | Commit `72ef695`: Repository thật, đồng bộ, DAO và unit test; sửa lỗi đồng bộ khi đổi tài khoản và thông báo bài mới của lớp | `data/local/*Dao.kt`, `data/repo/*`, `sync/*`, `di/*`, `DueSoonApp.kt`, test | (Trí điền) |
+| 2026-12-24 | Claude | Sửa: giữ lại bài người dùng mới thêm khi đổi tài khoản, thêm 1 test | `sync/*`, `data/local/AssignmentDao.kt`, `DueSoonApp.kt`, test | (Trí điền) |
 
 ## Khôi
 

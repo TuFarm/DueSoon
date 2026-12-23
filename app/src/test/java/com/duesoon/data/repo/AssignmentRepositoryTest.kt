@@ -103,6 +103,20 @@ class AssignmentRepositoryTest {
     }
 
     @Test
+    fun rowsAddedAfterSignOutSurviveAnAccountSwitch() = runBlocking {
+        engine().sync()
+        repository.save(item)
+        engine().onSignedOut()
+        repository.save(item.copy(id = "x2", title = "New user's task"))
+        server.register(RegisterRequest("other@example.com", "secret123", "Other"))
+
+        engine().sync()
+
+        assertEquals(null, dao.getById("x1"))
+        assertEquals("New user's task", server.getAssignments(null).single().title)
+    }
+
+    @Test
     fun sameAccountSigningInAgainKeepsUnsyncedChanges() = runBlocking {
         engine().sync()
         repository.save(item)
