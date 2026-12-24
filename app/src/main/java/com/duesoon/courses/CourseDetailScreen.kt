@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
@@ -136,19 +137,22 @@ fun CourseDetailScreen(
                     Text(state.course.code, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (state.course.isOwner) {
                         androidx.compose.material3.Surface(
-                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
                             shape = CircleShape,
                         ) {
                             Text(
                                 text = stringResource(R.string.courses_owner_badge),
                                 modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
                             )
                         }
                     }
                 }
-                PrimaryTabRow(selectedTabIndex = if (state.selectedTab == CourseDetailTab.ASSIGNMENTS) 0 else 1) {
+                PrimaryTabRow(
+                    selectedTabIndex = if (state.selectedTab == CourseDetailTab.ASSIGNMENTS) 0 else 1,
+                    containerColor = Color.Transparent,
+                ) {
                     Tab(
                         selected = state.selectedTab == CourseDetailTab.ASSIGNMENTS,
                         onClick = { onTabSelected(CourseDetailTab.ASSIGNMENTS) },
@@ -247,10 +251,10 @@ fun MemberProgressList(
 @Composable
 private fun CourseAssignmentCard(assignment: Assignment) {
     Card(
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(
             modifier = Modifier

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
@@ -61,6 +62,12 @@ private fun GlassCourseDialog(
     )
 }
 
+/** Vòng chờ vừa chiều cao chữ để nút không phình ra khi đang gửi. */
+@Composable
+private fun ButtonProgress() {
+    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+}
+
 /** Create-class form and the resulting join-code handoff dialog. */
 @Composable
 fun CreateCourseDialog(
@@ -105,7 +112,7 @@ fun CreateCourseDialog(
             },
             confirmButton = {
                 Button(onClick = onCreate, enabled = !isLoading) {
-                    if (isLoading) CircularProgressIndicator()
+                    if (isLoading) ButtonProgress()
                     else Text(stringResource(R.string.courses_create_button))
                 }
             },
@@ -182,7 +189,7 @@ fun JoinCourseDialog(
         },
         confirmButton = {
             Button(onClick = onJoin, enabled = !isLoading) {
-                if (isLoading) CircularProgressIndicator()
+                if (isLoading) ButtonProgress()
                 else Text(stringResource(R.string.courses_join_button))
             }
         },

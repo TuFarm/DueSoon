@@ -100,8 +100,9 @@ fun CoursesScreen(
     val messageText = state.message?.let { courseMessageText(it) }
     var menuExpanded by remember { mutableStateOf(false) }
 
-    LaunchedEffect(messageText) {
-        if (messageText != null) {
+    // Khi dialog mở, lỗi hiện ngay trong dialog. Snackbar nằm khuất phía sau và sẽ xoá mất lỗi đó.
+    LaunchedEffect(messageText, state.dialog) {
+        if (messageText != null && state.dialog == CourseDialogState.NONE) {
             snackbarHostState.showSnackbar(messageText)
             onMessageShown()
         }
