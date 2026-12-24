@@ -36,6 +36,7 @@ Cột "Đã sửa / kiểm tra" ghi rõ mình đã chỉnh gì, test gì, hiểu
 | Ngày | Công cụ | Dùng làm gì | File liên quan | Đã sửa / kiểm tra |
 |---|---|---|---|---|
 | 2026-12-21 | Codex | Đối chiếu DTO, triển khai Retrofit, API giả lập, đăng nhập và đăng ký, lưu phiên, xử lý 401, banner mất mạng và Snackbar thử lại | `data/remote/`, `auth/`, `di/NetworkModule.kt`, `ui/components/`, `navigation/AppNavHost.kt`, cấu hình debug, `strings.xml` và các test tương ứng | Build debug và 40/40 unit test qua, gồm 20 test mới. Kiểm tra trên Pixel 7 API 37 ở cả hai hướng, mất mạng, thử lại, đăng ký, đăng xuất, đăng nhập lại và mở lại app với API giả lập. Bổ sung quyền mạng cục bộ cho bản debug. FastAPI trong repo nhận cả hai yêu cầu xác thực và trả 501, cần kiểm tra lại luồng thành công khi backend hoàn tất. |
+| 2026-12-24 | Codex | Toàn, bước 1: thêm GlassSurface dùng Haze, nền bán trong suốt khi tắt làm mờ và preview sáng/tối | `GlassSurface.kt`, `GlassSurfaceTest.kt`, `gradle/libs.versions.toml`, `app/build.gradle.kts` | Build debug thành công, 64/64 unit test qua, gồm hai test độ tương phản chữ với màu mặc định trên nền đen và trắng. Cần thử trên thiết bị khi gắn vào thanh điều hướng ở bước 2. |
 
 ## Trí
 

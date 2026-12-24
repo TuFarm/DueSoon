@@ -1,6 +1,7 @@
 # Version catalog của DueSoon.
 # Quy tắc: muốn thêm thư viện -> thêm vào file này, KHÔNG ghi version cứng trong app/build.gradle.kts.
 [versions]
+haze = "1.7.2"
 agp = "9.4.1"
 kotlin = "2.4.21"
 ksp = "2.3.16"
@@ -25,6 +26,7 @@ junit = "4.13.2"
 coroutinesTest = "1.11.0"
 
 [libraries]
+haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 # --- AndroidX core ---
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
