@@ -35,7 +35,7 @@ android {
         release {
             buildConfigField("boolean", "USE_FAKE_API", "false")
             // TODO(Tú – tuần 4): thay bằng URL server đã deploy (Render/Railway).
-            buildConfigField("String", "BASE_URL", "\"https://duesoon.example.com/\"")
+            buildConfigField("String", "BASE_URL", "\"https://public-diane-languages-processes.trycloudflare.com/\"")
             optimization {
                 enable = false
             }

@@ -12,9 +12,9 @@ App Android ──HTTPS──> Cloudflare ──tunnel──> cloudflared (máy 
 - **Cổng 8765, không phải 8000:** máy dev chạy uvicorn ở 8000 (README), còn trên máy host thì cổng 8000 hay bị server khác chiếm, kể cả chỉ chiếm phía IPv6 `[::1]:8000`. Vì vậy script trên máy host mặc định dùng **8765**, và tunnel luôn trỏ vào **`127.0.0.1`**, không dùng `localhost`. Trên Windows `localhost` có thể được hiểu là `::1`, khi đó cloudflared báo `Unable to reach the origin service ... EOF` và trình duyệt thấy lỗi 502.
 - `render.yaml` được giữ lại làm phương án dự phòng, không dùng trong cách này.
 
-**Miền tạm:** tài liệu dùng `duesoon.example.com`, trùng với `BASE_URL` bản release trong `app/build.gradle.kts`.
+**Địa chỉ đang dùng:** `https://public-diane-languages-processes.trycloudflare.com/` (quick tunnel, cách C ở mục 2), trùng với `BASE_URL` bản release trong `app/build.gradle.kts`.
 `example.com` là miền dành riêng cho ví dụ, không ai đăng ký được, nên chưa gọi tới server nào cả.
-Khi deploy, chọn hostname thật trên Cloudflare (ví dụ `duesoon.<miền-của-bạn>`), rồi **tìm và thay `duesoon.example.com` trong cả repo** (app và docs) bằng hostname đó.
+Khi tunnel chạy lại (địa chỉ đổi) hoặc chuyển sang tên miền riêng, **tìm và thay `public-diane-languages-processes.trycloudflare.com` trong cả repo** (app, README, `docs/API.md`, file này) bằng địa chỉ mới. Các ví dụ bên dưới ghi `duesoon.<miền-của-bạn>` là cho trường hợp có tên miền riêng.
 
 ---
 
@@ -47,7 +47,7 @@ Chạy lại script bao nhiêu lần cũng được. `server\.env` đã có thì
 
 **Bước 4. Gắn hostname vào tunnel:** làm theo mục 2 (script đã in ra nên dùng cách nào), Service `http://127.0.0.1:8765`.
 
-**Bước 5. Kiểm tra từ ngoài** (mục 4), rồi thay `duesoon.example.com` bằng hostname thật trong repo.
+**Bước 5. Kiểm tra từ ngoài** (mục 4), rồi thay địa chỉ trong repo như ghi ở đầu file.
 
 **Cập nhật khi main có code mới:**
 ```powershell
@@ -105,7 +105,7 @@ Trước hết xem tunnel đang được quản lý theo kiểu nào. Mở Power
 ### Cách A – dashboard
 1. Vào [Cloudflare One](https://one.dash.cloudflare.com/), chọn **Networks → Tunnels**, chọn tunnel đang chạy.
 2. Mở tab **Public Hostname** (giao diện mới gọi là *Published application routes*) và bấm **Add**:
-   - Subdomain: `duesoon`, Domain: chọn miền của bạn. Hostname thật thay cho `duesoon.example.com`.
+   - Subdomain: `duesoon`, Domain: chọn miền của bạn. Hostname này thay cho địa chỉ trycloudflare trong repo.
    - Service: Type **HTTP**, URL `127.0.0.1:8765` (không dùng `localhost`, xem lưu ý về cổng bên dưới). Chọn **HTTP**, không chọn HTTPS: cloudflared nói chuyện với uvicorn trong máy bằng HTTP thường.
 3. Bấm Save. Cloudflare tự tạo bản ghi DNS và tự cập nhật cấu hình cho cloudflared, không cần khởi động lại gì.
 
@@ -113,7 +113,7 @@ Trước hết xem tunnel đang được quản lý theo kiểu nào. Mở Power
 Thêm một rule **phía trên** dòng `- service: http_status:404` (rule chặn cuối cùng):
 ```yaml
 ingress:
-  - hostname: duesoon.example.com      # thay bằng hostname thật
+  - hostname: duesoon.<miền-của-bạn>
     service: http://127.0.0.1:8765
   # ... các hostname đang có giữ nguyên ...
   - service: http_status:404
@@ -121,7 +121,7 @@ ingress:
 Sau đó:
 ```powershell
 cloudflared tunnel ingress validate
-cloudflared tunnel route dns <tên-tunnel> duesoon.example.com   # hostname thật
+cloudflared tunnel route dns <tên-tunnel> duesoon.<miền-của-bạn>
 Restart-Service Cloudflared        # Linux: sudo systemctl restart cloudflared
 ```
 
@@ -170,8 +170,8 @@ Rồi chạy `sudo systemctl enable --now duesoon` và xem log bằng `journalct
 
 Dùng điện thoại tắt Wi-Fi (chạy 4G) hoặc một máy khác:
 ```
-https://duesoon.example.com/health      -> {"status":"ok"}
-https://duesoon.example.com/docs        -> Swagger, thử Authorize với tài khoản demo
+https://public-diane-languages-processes.trycloudflare.com/health  -> {"status":"ok"}
+https://public-diane-languages-processes.trycloudflare.com/docs    -> Swagger, thử Authorize với tài khoản demo
 ```
 
 ## 5. Cấu hình Cloudflare dễ chặn app
@@ -188,7 +188,7 @@ HTTPS do Cloudflare lo, nên bản release của app dùng `https://` và **khô
 
 ## 6. Báo cho nhóm
 
-- **Toàn:** `BASE_URL` bản release trong `app/build.gradle.kts` đang là miền tạm `https://duesoon.example.com/`. Khi có hostname thật thì chỉ cần thay chuỗi này. Muốn thử trên điện thoại thật (không có `10.0.2.2`) thì dùng tạm URL này cho bản debug.
+- **Toàn:** `BASE_URL` bản release trong `app/build.gradle.kts` là `https://public-diane-languages-processes.trycloudflare.com/`. Tú cập nhật chuỗi này khi địa chỉ đổi. Muốn thử bản debug trên điện thoại thật (không có `10.0.2.2`) thì dùng tạm URL này trên máy mình, không commit.
 - **Mọi người:** tài khoản demo là `tu.demo@example.com`, `khoi.demo@example.com`, `dang.demo@example.com`, mật khẩu `demo1234`. Mã lớp là `MAD26A`.
 
 ## 7. Cập nhật server khi có code mới
@@ -205,6 +205,6 @@ Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Object { $_.Ex
 
 ## 8. Trước khi quay video và trước hạn nộp
 
-1. Mở `https://duesoon.example.com/health` (hostname thật) trên 4G.
+1. Mở `/health` của địa chỉ đang dùng trên 4G. Nếu tunnel đã chạy lại thì địa chỉ đã đổi: thay địa chỉ mới trong repo và build lại app.
 2. Chạy lại `server\.venv\Scripts\python server\seed.py`. Hạn nộp của bài demo được tính lại theo giờ hiện tại, nên lúc quay sẽ có bài "sắp đến hạn trong 24h".
 3. Xem `server\logs\server.log` không có lỗi lạ.
