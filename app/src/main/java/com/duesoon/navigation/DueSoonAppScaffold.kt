@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,10 +24,15 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaul
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldLayout
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
@@ -61,17 +68,29 @@ fun DueSoonAppScaffold(
         else -> NavigationSuiteType.NavigationBar
     }
 
-    Surface {
+    var barHeight by remember { mutableIntStateOf(0) }
+
+    // Cùng màu nền với các màn hình để không lộ đường nối quanh thanh nổi.
+    Surface(color = MaterialTheme.colorScheme.background) {
         NavigationSuiteScaffoldLayout(
             layoutType = layoutType,
             navigationSuite = {
-                if (showNavigation) GlassNavigation(layoutType, currentDestination, onNavigate)
+                if (showNavigation) {
+                    GlassNavigation(
+                        layoutType = layoutType,
+                        currentDestination = currentDestination,
+                        onNavigate = onNavigate,
+                        modifier = Modifier.onSizeChanged { barHeight = it.height },
+                    )
+                }
             },
             content = {
                 // Rail đã chừa phần khuyết màn hình, tránh trừ lần nữa ở pane danh sách.
                 val insets = when (layoutType) {
-                    NavigationSuiteType.NavigationRail -> WindowInsets.safeDrawing.only(WindowInsetsSides.Start)
+                    NavigationSuiteType.NavigationRail -> railInsets.only(WindowInsetsSides.Start)
+                    // Nội dung đã nằm trên cả thanh nổi. Không trừ thì imePadding cộng thừa chiều cao này.
                     NavigationSuiteType.NavigationBar -> WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
+                        .union(WindowInsets(bottom = barHeight))
                     else -> WindowInsets(0)
                 }
                 Box(Modifier.consumeWindowInsets(insets), propagateMinConstraints = true) { content() }
@@ -80,15 +99,20 @@ fun DueSoonAppScaffold(
     }
 }
 
+/** Không dùng safeDrawing vì có cả bàn phím, rail sẽ bị bóp lại và mất tab khi đang gõ. */
+private val railInsets: WindowInsets
+    @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
 @Composable
 private fun GlassNavigation(
     layoutType: NavigationSuiteType,
     currentDestination: NavDestination?,
     onNavigate: (TopLevelDestination) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val rail = layoutType == NavigationSuiteType.NavigationRail
     val insets = if (rail) {
-        WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
+        railInsets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
     } else {
         WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
     }
@@ -110,7 +134,7 @@ private fun GlassNavigation(
     // Thanh nằm ngoài vùng cuộn. Dùng nền chuyển màu thay vì ghi hình toàn bộ NavHost.
     val gradient = Brush.linearGradient(listOf(colors.primaryContainer, colors.surface, colors.tertiaryContainer))
     Box(
-        Modifier.windowInsetsPadding(insets)
+        modifier.windowInsetsPadding(insets)
             .padding(horizontal = if (rail) 8.dp else 16.dp, vertical = if (rail) 12.dp else 6.dp)
             .shadow(5.dp, shape)
             .background(gradient, shape),

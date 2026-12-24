@@ -1,6 +1,13 @@
 package com.duesoon.assignments
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -126,6 +133,15 @@ fun AssignmentListDetail(
         }
     }
 
+    // Ở chế độ hai khung, thanh 3 nút và phần khuyết camera bên phải nằm cạnh khung chi tiết.
+    val listInsets = if (isSinglePane) {
+        Modifier
+    } else {
+        Modifier.consumeWindowInsets(
+            WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.End),
+        )
+    }
+
     ListDetailPaneScaffold(
         directive = navigator.scaffoldDirective,
         value = navigator.scaffoldValue,
@@ -133,6 +149,7 @@ fun AssignmentListDetail(
         listPane = {
             AnimatedPane {
                 AssignmentListScreen(
+                    modifier = listInsets,
                     state = state,
                     onQueryChange = onQueryChange,
                     onStatusFilterChange = onStatusFilterChange,
