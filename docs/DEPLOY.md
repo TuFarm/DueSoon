@@ -3,12 +3,13 @@
 > Người phụ trách: **Tú**. Tài liệu kỹ thuật nội bộ, không chép vào report.
 
 ```
-App Android ──HTTPS──> Cloudflare ──tunnel──> cloudflared (máy host) ──> http://127.0.0.1:8000 (uvicorn) ──> MySQL (máy host)
+App Android ──HTTPS──> Cloudflare ──tunnel──> cloudflared (máy host) ──> http://127.0.0.1:8765 (uvicorn) ──> MySQL (máy host)
 ```
 
 - Server chỉ nghe ở `127.0.0.1`: từ Internet chỉ vào được qua tunnel (có HTTPS), MySQL không lộ ra ngoài.
 - **Server phải chạy trên cùng máy với `cloudflared`.**
 - Không cần mở port trên router, không cần IP tĩnh.
+- **Cổng 8765, không phải 8000:** máy dev chạy uvicorn ở 8000 (README), còn trên máy host thì cổng 8000 hay bị server khác chiếm, kể cả chỉ chiếm phía IPv6 `[::1]:8000`. Vì vậy script trên máy host mặc định dùng **8765**, và tunnel luôn trỏ vào **`127.0.0.1`**, không dùng `localhost`. Trên Windows `localhost` có thể được hiểu là `::1`, khi đó cloudflared báo `Unable to reach the origin service ... EOF` và trình duyệt thấy lỗi 502.
 - `render.yaml` được giữ lại làm phương án dự phòng, không dùng trong cách này.
 
 **Miền tạm:** tài liệu dùng `duesoon.example.com`, trùng với `BASE_URL` bản release trong `app/build.gradle.kts`.
@@ -44,7 +45,7 @@ powershell -ExecutionPolicy Bypass -File server\scripts\setup_host.ps1
 Script tự làm: tạo `server\.venv` và cài thư viện → tạo DB và user `duesoon` (mật khẩu ngẫu nhiên) → ghi `server\.env` (JWT_SECRET ngẫu nhiên) → `seed.py` → cài task tự chạy server khi bật máy → tắt chế độ ngủ khi cắm điện → gọi thử `/health` → cho biết tunnel quản lý kiểu nào (cách A hay B ở mục 2).
 Chạy lại script bao nhiêu lần cũng được. `server\.env` đã có thì giữ nguyên.
 
-**Bước 4. Gắn hostname vào tunnel:** làm theo mục 2 (script đã in ra nên dùng cách nào), Service `http://localhost:8000`.
+**Bước 4. Gắn hostname vào tunnel:** làm theo mục 2 (script đã in ra nên dùng cách nào), Service `http://127.0.0.1:8765`.
 
 **Bước 5. Kiểm tra từ ngoài** (mục 4), rồi thay `duesoon.example.com` bằng hostname thật trong repo.
 
@@ -86,7 +87,7 @@ Mật khẩu có ký tự `@ : / # ?` thì phải mã hoá URL, ví dụ `@` th�
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\run_server.ps1     # Ctrl+C để dừng
 # mở cửa sổ khác:
-curl http://127.0.0.1:8000/health          # {"status":"ok"}
+curl.exe http://127.0.0.1:8765/health      # {"status":"ok"}
 .venv\Scripts\python seed.py               # 3 tài khoản demo + lớp MAD26A
 ```
 
@@ -105,7 +106,7 @@ Trước hết xem tunnel đang được quản lý theo kiểu nào. Mở Power
 1. Vào [Cloudflare One](https://one.dash.cloudflare.com/), chọn **Networks → Tunnels**, chọn tunnel đang chạy.
 2. Mở tab **Public Hostname** (giao diện mới gọi là *Published application routes*) và bấm **Add**:
    - Subdomain: `duesoon`, Domain: chọn miền của bạn. Hostname thật thay cho `duesoon.example.com`.
-   - Service: Type **HTTP**, URL `localhost:8000`. Chọn **HTTP**, không chọn HTTPS: cloudflared nói chuyện với uvicorn trong máy bằng HTTP thường.
+   - Service: Type **HTTP**, URL `127.0.0.1:8765` (không dùng `localhost`, xem lưu ý về cổng bên dưới). Chọn **HTTP**, không chọn HTTPS: cloudflared nói chuyện với uvicorn trong máy bằng HTTP thường.
 3. Bấm Save. Cloudflare tự tạo bản ghi DNS và tự cập nhật cấu hình cho cloudflared, không cần khởi động lại gì.
 
 ### Cách B – file `config.yml`
@@ -113,7 +114,7 @@ Thêm một rule **phía trên** dòng `- service: http_status:404` (rule chặn
 ```yaml
 ingress:
   - hostname: duesoon.example.com      # thay bằng hostname thật
-    service: http://localhost:8000
+    service: http://127.0.0.1:8765
   # ... các hostname đang có giữ nguyên ...
   - service: http_status:404
 ```
@@ -124,6 +125,15 @@ cloudflared tunnel route dns <tên-tunnel> duesoon.example.com   # hostname th�
 Restart-Service Cloudflared        # Linux: sudo systemctl restart cloudflared
 ```
 
+### Cách C – chưa có tên miền: quick tunnel `trycloudflare.com`
+```powershell
+cloudflared tunnel --url http://127.0.0.1:8765
+```
+Log sẽ in địa chỉ dạng `https://xxx.trycloudflare.com`. Giữ cửa sổ này mở, tắt là mất tunnel.
+- **Địa chỉ đổi mỗi lần cloudflared chạy lại** (kể cả khi máy restart), nên phải sửa `BASE_URL` trong `app/build.gradle.kts` và build lại app. Mỗi người chỉ sửa trên máy mình, không commit địa chỉ tạm.
+- Không có cam kết uptime. Chỉ dùng để thử và quay demo.
+- Trong log có `Settings: map[... url:http://127.0.0.1:8765]` là trỏ đúng.
+
 ## 3. Cho server tự chạy khi bật máy
 
 Mở PowerShell bằng **Run as Administrator**, đứng ở thư mục `DueSoon\server`:
@@ -133,7 +143,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install_task.ps1 -Uninstall
 ```
 - Task chạy bằng tài khoản SYSTEM, nên không cần đăng nhập Windows. Server tắt bất ngờ thì 5 giây sau tự bật lại.
 - Log nằm ở `server\logs\server.log`. Khi file quá 10 MB, bản cũ được đổi tên thành `server.log.old`.
-- Port khác 8000: thêm `-Port 8010` vào cả `install_task.ps1` và URL trên tunnel.
+- Cổng khác 8765: thêm `-Port <cổng>` khi chạy `install_task.ps1` (hoặc `setup_host.ps1`) và sửa URL trên tunnel. `update_server.ps1` tự đọc cổng từ task.
 
 <details><summary>Máy host chạy Linux (systemd)</summary>
 
@@ -145,7 +155,7 @@ After=network-online.target mysql.service
 
 [Service]
 WorkingDirectory=/opt/DueSoon/server
-ExecStart=/opt/DueSoon/server/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+ExecStart=/opt/DueSoon/server/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8765
 Restart=always
 RestartSec=5
 User=duesoon
@@ -187,8 +197,9 @@ Cách nhanh: `server\scripts\update_server.ps1` (mục 0). Script làm đúng c�
 ```powershell
 cd DueSoon ; git pull
 server\.venv\Scripts\pip install -r server\requirements.txt
-# Tắt python đang giữ cổng 8000, vòng lặp của task sẽ bật lại bản mới sau 5 giây:
-Get-NetTCPConnection -LocalPort 8000 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+# Tắt python của DueSoon, vòng lặp của task sẽ bật lại bản mới sau 5 giây.
+# KHÔNG tắt theo cổng: máy host có thể có server khác cùng cổng.
+Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Object { $_.ExecutablePath -like "*\DueSoon\server\.venv\*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 ```
 **Đổi cấu trúc bảng** (thêm hoặc đổi cột trong `models.py`): `create_all` không tự sửa bảng đã có. Với đồ án thì xoá và tạo lại DB (`DROP DATABASE duesoon; CREATE DATABASE ...`), rồi chạy lại `seed.py`.
 

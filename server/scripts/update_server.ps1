@@ -6,9 +6,15 @@
 # Lấy code mới (git pull), cài thư viện mới nếu có, rồi khởi động lại server.
 # Không đụng tới server\.env và dữ liệu trong MySQL.
 #Requires -RunAsAdministrator
-param([int]$Port = 8000)
+param([int]$Port = 0)   # 0 = lấy cổng từ task "DueSoon API"
 
 $ErrorActionPreference = "Stop"
+. "$PSScriptRoot\common.ps1"
+if (-not $Port) {
+    $task = Get-ScheduledTask -TaskName "DueSoon API" -ErrorAction SilentlyContinue
+    if ($task -and $task.Actions[0].Arguments -match "-Port (\d+)") { $Port = [int]$Matches[1] }
+    else { $Port = $DueSoonDefaultPort }
+}
 $serverDir = Split-Path -Parent $PSScriptRoot
 Set-Location (Split-Path -Parent $serverDir)
 
@@ -20,23 +26,15 @@ if (-not (Test-Path $venvPy)) { throw "Chưa có server\.venv. Chạy setup_host
 & $venvPy -m pip install --disable-pip-version-check -q -r (Join-Path $serverDir "requirements.txt")
 if ($LASTEXITCODE -ne 0) { throw "pip install lỗi, xem thông báo phía trên." }
 
-# Tắt python đang giữ cổng; vòng lặp trong task (run_server.ps1 -KeepAlive) bật lại bản mới sau 5 giây.
-$listeners = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
-if (-not $listeners) {
-    Write-Host "Không có server nào đang chạy ở cổng $Port. Bật bằng: Start-ScheduledTask -TaskName 'DueSoon API'"
+# Chỉ tắt uvicorn của DueSoon (không tắt vòng lặp): run_server.ps1 -KeepAlive bật lại bản mới sau 5 giây.
+$procs = @(Get-DueSoonServerProcess $Port)
+if ($procs.Count -eq 0) {
+    Write-Host "Không thấy server DueSoon ở cổng $Port. Bật bằng: Start-ScheduledTask -TaskName 'DueSoon API'"
     return
 }
-$listeners | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
-Write-Host "Đã tắt server cũ, chờ task bật lại..."
+$procs | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Write-Host "Đã tắt server cũ ở cổng $Port, chờ task bật lại..."
 
 Start-Sleep -Seconds 5
-for ($i = 0; $i -lt 30; $i++) {
-    try {
-        $res = Invoke-RestMethod "http://127.0.0.1:$Port/health" -TimeoutSec 2
-        if ($res.status -eq "ok") {
-            Write-Host "Server đã chạy bản mới." -ForegroundColor Green
-            return
-        }
-    } catch { Start-Sleep -Seconds 1 }
-}
-throw "Server chưa trả lời sau khi cập nhật. Xem server\logs\server.log"
+if (-not (Wait-DueSoonHealth $Port)) { throw "Server chưa trả lời sau khi cập nhật. Xem server\logs\server.log" }
+Write-Host "Server đã chạy bản mới ở http://127.0.0.1:$Port" -ForegroundColor Green

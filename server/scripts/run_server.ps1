@@ -8,11 +8,13 @@
 # - Log ghi vào server\logs\server.log (khi chạy với -KeepAlive).
 # Hướng dẫn đầy đủ: docs/DEPLOY.md
 param(
-    [int]$Port = 8000,
+    [int]$Port = 0,   # 0 = cổng mặc định trong common.ps1 (8765)
     [switch]$KeepAlive
 )
 
 $ErrorActionPreference = "Stop"
+. "$PSScriptRoot\common.ps1"
+if (-not $Port) { $Port = $DueSoonDefaultPort }
 $serverDir = Split-Path -Parent $PSScriptRoot
 Set-Location $serverDir
 
