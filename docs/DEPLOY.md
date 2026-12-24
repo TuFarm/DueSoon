@@ -26,7 +26,7 @@ Máy host chạy Windows, đã có Cloudflare Tunnel. Mọi lệnh chạy trong 
 winget install Git.Git
 winget install Python.Python.3.12 --scope machine      # cài cho mọi user: task chạy bằng SYSTEM vẫn dùng được
 ```
-MySQL: tải **MySQL Installer** ở https://dev.mysql.com/downloads/installer/ → chọn *Server only* → đặt **mật khẩu root** (ghi lại) → để mặc định *Configure MySQL Server as a Windows Service* và *Start at System Startup*.
+MySQL: vào https://dev.mysql.com/downloads/mysql/ , chọn bản **8.4 LTS**, *Microsoft Windows*, tải **MSI Installer** (bấm "No thanks, just start my download"). Cài kiểu *Typical*. Cuối bước cài, **MySQL Configurator** tự mở: đặt **mật khẩu root** (ghi lại), để mặc định *Configure MySQL Server as a Windows Service* và *Start the MySQL Server at System Startup*.
 
 Cài xong thì **đóng và mở lại PowerShell** để nhận PATH mới.
 
