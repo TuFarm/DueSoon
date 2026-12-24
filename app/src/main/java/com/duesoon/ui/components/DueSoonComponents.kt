@@ -2,8 +2,11 @@ package com.duesoon.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -22,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.duesoon.R
@@ -53,10 +57,29 @@ fun DueSoonTopBar(
                     painter = painterResource(R.drawable.ic_duesoon_mark),
                     contentDescription = null,
                     tint = Color.Unspecified,
+                    // Same inset as the assignment list, so the mark stays put when switching tabs.
+                    modifier = Modifier.padding(start = 16.dp),
                 )
             }
         },
         actions = actions,
+    )
+}
+
+/** Fills the screen body and centres short status content; scrolls when landscape is too short. */
+@Composable
+private fun CenteredState(
+    modifier: Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        content = content,
     )
 }
 
@@ -69,18 +92,13 @@ fun EmptyState(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
+    CenteredState(modifier) {
+        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
         if (actionLabel != null && onAction != null) {
             Button(onClick = onAction) { Text(actionLabel) }
@@ -94,11 +112,7 @@ fun LoadingBox(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    CenteredState(modifier) {
         CircularProgressIndicator()
         if (contentDescription != null) {
             Text(contentDescription, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -114,14 +128,8 @@ fun ErrorState(
     onRetry: (() -> Unit)? = null,
     retryLabel: String = stringResource(R.string.action_retry),
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(message, color = MaterialTheme.colorScheme.error)
+    CenteredState(modifier) {
+        Text(message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
         if (onRetry != null) {
             Button(onClick = onRetry) { Text(retryLabel) }
         }
@@ -149,15 +157,18 @@ fun ConfirmDialog(
     )
 }
 
+/** The states fill their parent, so previews that stack them need a fixed height. */
+private val PreviewStateSize = Modifier.height(150.dp)
+
 @Preview(showBackground = true)
 @Composable
 private fun SharedComponentsLightPreview() {
     DueSoonTheme {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             DueSoonTopBar(title = "Bài tập")
-            EmptyState(title = "Chưa có bài tập", message = "Thêm bài tập đầu tiên của bạn.")
-            LoadingBox(contentDescription = "Đang tải")
-            ErrorState(message = "Không thể tải dữ liệu", onRetry = {})
+            EmptyState(title = "Chưa có bài tập", message = "Thêm bài tập đầu tiên của bạn.", modifier = PreviewStateSize)
+            LoadingBox(modifier = PreviewStateSize, contentDescription = "Đang tải")
+            ErrorState(message = "Không thể tải dữ liệu", modifier = PreviewStateSize, onRetry = {})
         }
     }
 }
@@ -168,9 +179,9 @@ private fun SharedComponentsDarkPreview() {
     DueSoonTheme(darkTheme = true) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             DueSoonTopBar(title = "Lớp học", onBack = {})
-            EmptyState(title = "Chưa có lớp", message = "Tham gia một lớp để bắt đầu.")
-            LoadingBox(contentDescription = "Đang tải")
-            ErrorState(message = "Có lỗi xảy ra", onRetry = {})
+            EmptyState(title = "Chưa có lớp", message = "Tham gia một lớp để bắt đầu.", modifier = PreviewStateSize)
+            LoadingBox(modifier = PreviewStateSize, contentDescription = "Đang tải")
+            ErrorState(message = "Có lỗi xảy ra", modifier = PreviewStateSize, onRetry = {})
         }
     }
 }
