@@ -17,7 +17,46 @@ Khi deploy, chọn hostname thật trên Cloudflare (ví dụ `duesoon.<miền-c
 
 ---
 
-## 1. Chuẩn bị máy host (làm một lần)
+## 0. Cài nhanh trên máy mới (khuyên dùng)
+
+Máy host chạy Windows, đã có Cloudflare Tunnel. Mọi lệnh chạy trong **PowerShell "Run as Administrator"**.
+
+**Bước 1. Cài phần mềm cần có** (bỏ qua cái nào đã có):
+```powershell
+winget install Git.Git
+winget install Python.Python.3.12 --scope machine      # cài cho mọi user: task chạy bằng SYSTEM vẫn dùng được
+```
+MySQL: tải **MySQL Installer** ở https://dev.mysql.com/downloads/installer/ → chọn *Server only* → đặt **mật khẩu root** (ghi lại) → để mặc định *Configure MySQL Server as a Windows Service* và *Start at System Startup*.
+
+Cài xong thì **đóng và mở lại PowerShell** để nhận PATH mới.
+
+**Bước 2. Lấy code:**
+```powershell
+cd C:\
+git clone https://github.com/TuFarm/DueSoon.git
+cd C:\DueSoon
+```
+
+**Bước 3. Chạy script cài đặt** (chỉ hỏi một câu: mật khẩu MySQL root):
+```powershell
+powershell -ExecutionPolicy Bypass -File server\scripts\setup_host.ps1
+```
+Script tự làm: tạo `server\.venv` và cài thư viện → tạo DB và user `duesoon` (mật khẩu ngẫu nhiên) → ghi `server\.env` (JWT_SECRET ngẫu nhiên) → `seed.py` → cài task tự chạy server khi bật máy → tắt chế độ ngủ khi cắm điện → gọi thử `/health` → cho biết tunnel quản lý kiểu nào (cách A hay B ở mục 2).
+Chạy lại script bao nhiêu lần cũng được. `server\.env` đã có thì giữ nguyên.
+
+**Bước 4. Gắn hostname vào tunnel:** làm theo mục 2 (script đã in ra nên dùng cách nào), Service `http://localhost:8000`.
+
+**Bước 5. Kiểm tra từ ngoài** (mục 4), rồi thay `duesoon.example.com` bằng hostname thật trong repo.
+
+**Cập nhật khi main có code mới:**
+```powershell
+cd C:\DueSoon
+powershell -ExecutionPolicy Bypass -File server\scripts\update_server.ps1
+```
+
+Các mục 1 và 3 bên dưới là cách làm tay, tương đương những gì script đã làm. Chỉ cần đọc khi script báo lỗi.
+
+## 1. Chuẩn bị máy host (làm tay)
 
 Cần cài: Python 3.11+, MySQL 8, Git.
 
@@ -144,6 +183,7 @@ HTTPS do Cloudflare lo, nên bản release của app dùng `https://` và **khô
 
 ## 7. Cập nhật server khi có code mới
 
+Cách nhanh: `server\scripts\update_server.ps1` (mục 0). Script làm đúng các bước dưới đây:
 ```powershell
 cd DueSoon ; git pull
 server\.venv\Scripts\pip install -r server\requirements.txt

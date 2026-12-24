@@ -25,7 +25,7 @@ DueSoon/
 └── server/
     ├── requirements.txt, .env.example
     ├── seed.py               dữ liệu demo: 3 tài khoản, lớp MAD26A, 8 bài (chạy lại được)
-    ├── scripts/              run_server.ps1, install_task.ps1 (máy host + Cloudflare Tunnel, xem DEPLOY.md)
+    ├── scripts/              setup_host.ps1, update_server.ps1, run_server.ps1, install_task.ps1 (máy host + Cloudflare Tunnel, xem DEPLOY.md)
     ├── app/
     │   ├── main.py               FastAPI app, include routers, /health
     │   ├── database.py           engine, SessionLocal, get_db (DATABASE_URL từ env)
