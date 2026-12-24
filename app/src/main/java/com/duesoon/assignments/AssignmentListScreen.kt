@@ -1,5 +1,6 @@
 package com.duesoon.assignments
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -219,7 +220,9 @@ fun AssignmentListScreen(
         floatingActionButton = {
             val shape = FloatingActionButtonDefaults.shape
             GlassSurface(
-                modifier = Modifier.shadow(6.dp, shape),
+                // Lót màu đặc để bóng đổ không lọt qua kính trên máy không làm mờ được (API < 31).
+                modifier = Modifier.shadow(6.dp, shape)
+                    .background(MaterialTheme.colorScheme.primaryContainer, shape),
                 state = glassState,
                 shape = shape,
                 tint = MaterialTheme.colorScheme.primaryContainer,
@@ -382,7 +385,8 @@ private fun AssignmentListTopBar(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // onSurfaceVariant chỉ đạt 4,2:1 trên kính khi thẻ tối màu cuộn phía sau.
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }

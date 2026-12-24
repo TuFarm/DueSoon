@@ -1,6 +1,7 @@
 package com.duesoon.ui.components
 
 import android.content.res.Configuration
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,10 +52,13 @@ private fun GlassSnackbar(
     state: HazeState?,
 ) {
     val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.large
+    // Màn hình không có nguồn làm mờ thì lót màu đặc, nếu không chữ phía sau lẫn vào thông báo.
+    val backing = if (state == null) Modifier.background(colors.onSurface, shape) else Modifier
     GlassSurface(
-        modifier = Modifier.widthIn(max = 600.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.widthIn(max = 600.dp).padding(horizontal = 16.dp, vertical = 8.dp).then(backing),
         state = state,
-        shape = MaterialTheme.shapes.large,
+        shape = shape,
         tint = colors.onSurface,
         contentColor = colors.surface,
     ) {

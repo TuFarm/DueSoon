@@ -34,6 +34,9 @@ import dev.chrisbanes.haze.rememberHazeState
 
 internal const val GlassTintAlpha = 0.84f
 
+/** Không làm mờ được thì chữ phía sau lọt qua kính, nên lớp màu cần đặc hơn. */
+internal const val GlassFallbackAlpha = 0.94f
+
 /** Đánh dấu lớp nền phía sau kính. Bỏ qua việc ghi hình nền khi thiết bị tắt làm mờ. */
 fun Modifier.glassSource(state: HazeState): Modifier =
     if (state.canBlur) hazeSource(state) else this
@@ -77,13 +80,15 @@ internal fun Modifier.glassPanel(state: HazeState?, shape: Shape, tint: Color): 
     } else {
         Modifier
     }
+    // state null: nơi gọi tự lo lớp nền phía sau (nền trơn, chuyển màu hoặc màu lót), giữ nguyên độ trong.
+    val tintAlpha = if (state == null || state.canBlur) GlassTintAlpha else GlassFallbackAlpha
     val rim = Brush.verticalGradient(
         listOf(colors.surfaceBright.copy(alpha = 0.9f), colors.outlineVariant.copy(alpha = 0.55f)),
     )
     return this
         .clip(shape)
         .then(backdrop)
-        .background(tint.copy(alpha = GlassTintAlpha))
+        .background(tint.copy(alpha = tintAlpha))
         .border(1.dp, rim, shape)
 }
 

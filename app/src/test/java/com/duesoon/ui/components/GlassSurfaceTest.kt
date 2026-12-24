@@ -34,6 +34,19 @@ class GlassSurfaceTest {
     }
 
     @Test
+    fun `list header text stays legible while cards scroll behind it`() {
+        assertContrast(OnSurfaceLight, SurfaceLight, Color.Black)
+        assertContrast(OnSurfaceDark, SurfaceDark, Color.White)
+    }
+
+    /** Không làm mờ được (API < 31): chữ trên thẻ lọt qua kính phải gần như không đọc được. */
+    @Test
+    fun `fallback hides sharp text behind the glass`() {
+        assertGhostIsFaint(SurfaceLight, text = Color.Black, page = Color.White)
+        assertGhostIsFaint(SurfaceDark, text = Color.White, page = Color.Black)
+    }
+
+    @Test
     fun `snackbar message and action remain legible in both themes`() {
         val light = OnSurfaceLight.copy(alpha = GlassTintAlpha).compositeOver(Color.White)
         val dark = OnSurfaceDark.copy(alpha = GlassTintAlpha).compositeOver(Color.Black)
@@ -58,9 +71,19 @@ class GlassSurfaceTest {
     }
 
     private fun assertContrast(text: Color, panel: Color) {
-        val background = panel.luminance()
-        val foreground = text.luminance()
-        val ratio = (maxOf(background, foreground) + 0.05f) / (minOf(background, foreground) + 0.05f)
+        val ratio = contrast(text, panel)
         assertTrue("WCAG AA requires 4.5:1, measured $ratio:1", ratio >= 4.5f)
+    }
+
+    private fun assertGhostIsFaint(tint: Color, text: Color, page: Color) {
+        val panel = tint.copy(alpha = GlassFallbackAlpha)
+        val ratio = contrast(panel.compositeOver(text), panel.compositeOver(page))
+        assertTrue("Text behind the glass must stay under 1.3:1, measured $ratio:1", ratio <= 1.3f)
+    }
+
+    private fun contrast(first: Color, second: Color): Float {
+        val a = first.luminance()
+        val b = second.luminance()
+        return (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
     }
 }
