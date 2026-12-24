@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +22,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
@@ -55,7 +58,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.duesoon.R
 import com.duesoon.data.model.Course
 import com.duesoon.data.repo.FakeAssignmentRepository
+import com.duesoon.ui.components.GlassSurface
+import com.duesoon.ui.components.glassSource
 import com.duesoon.ui.theme.DueSoonTheme
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 import java.time.Instant
 
@@ -165,6 +171,7 @@ fun AssignmentListScreen(
         }
     }
 
+    val glassState = rememberHazeState()
     Scaffold(
         // ListDetailPaneScaffold gọi requestFocus() vào pane đang hiện (cả lúc mở app). Không có
         // focusTarget ở đây thì focus rơi xuống ô tìm kiếm và bàn phím tự bật lên. Màn hình nhận
@@ -184,11 +191,27 @@ fun AssignmentListScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddClick) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(R.string.assignment_add),
-                )
+            val shape = FloatingActionButtonDefaults.shape
+            GlassSurface(
+                modifier = Modifier.shadow(6.dp, shape),
+                state = glassState,
+                shape = shape,
+                tint = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ) {
+                FloatingActionButton(
+                    onClick = onAddClick,
+                    shape = shape,
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(R.string.assignment_add),
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
             }
         },
         snackbarHost = {
@@ -201,7 +224,8 @@ fun AssignmentListScreen(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .imePadding(),
+                .imePadding()
+                .glassSource(glassState),
         ) {
             SearchField(
                 query = state.query,
