@@ -7,7 +7,16 @@ IT133IU – Mobile Application Development – Group Project 2026 · Tú, Toàn,
 - **App:** Kotlin + Jetpack Compose (100%, không XML layout) + Material 3, MVVM, Hilt, Room, WorkManager, Retrofit
 - **Server:** Python FastAPI + MySQL, JWT
 
-> [TODO: nhóm cập nhật trạng thái triển khai trước khi công bố repo.]
+## Trạng thái (24/12/2026)
+
+| Phần | Trạng thái |
+|---|---|
+| Server (FastAPI + MySQL, JWT, API bài tập và lớp học, 62 test) | ✅ Xong, đang chạy online qua Cloudflare Tunnel (xem [Server và tài khoản demo](#server-và-tài-khoản-demo)) |
+| Đăng nhập / đăng ký trong app | ✅ Gọi server thật |
+| Danh sách, tìm kiếm, lọc, chi tiết, landscape | ✅ Đang dùng dữ liệu mẫu (`Fake*Repository`) |
+| Repository thật + `SyncWorker` (đồng bộ với server) | ⏳ Trí, `TODO(Trí – tuần 3)` |
+| Tối ưu UI + hiệu ứng Liquid Glass | ⏳ Toàn, việc bổ sung (xem [docs/PHAN_CONG.md](docs/PHAN_CONG.md), mục 2) |
+| Ảnh chụp màn hình, report, video | ⏳ Cả nhóm |
 
 ## Bắt đầu nhanh
 
@@ -106,7 +115,7 @@ pytest                                               # luôn chạy trên SQLite
 | Thành viên | Phụ trách |
 |---|---|
 | Tú | Backend và API |
-| Toàn | Mạng và đăng nhập |
+| Toàn | Mạng và đăng nhập, tối ưu UI (Liquid Glass) |
 | Trí | Dữ liệu và đồng bộ |
 | Khôi | Danh sách bài tập |
 | Đăng | Form và nhắc nhở |
