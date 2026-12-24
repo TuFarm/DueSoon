@@ -14,12 +14,14 @@
 # Hướng dẫn đầy đủ: docs/DEPLOY.md
 #Requires -RunAsAdministrator
 param(
-    [int]$Port = 8000,
+    [int]$Port = 0,   # 0 = cổng mặc định trong common.ps1 (8765)
     [switch]$NoTask,   # không cài task tự chạy (chỉ cài đặt, tự chạy run_server.ps1 sau)
     [switch]$AllowSleep # không đổi cài đặt ngủ của máy
 )
 
 $ErrorActionPreference = "Stop"
+. "$PSScriptRoot\common.ps1"
+if (-not $Port) { $Port = $DueSoonDefaultPort }
 $serverDir = Split-Path -Parent $PSScriptRoot
 Set-Location $serverDir
 
@@ -146,26 +148,20 @@ Write-Step "Cài task tự chạy server khi bật máy"
 
 # ---------- 6. Kiểm tra ----------
 Write-Step "Gọi thử http://127.0.0.1:$Port/health"
-$ok = $false
-for ($i = 0; $i -lt 30; $i++) {
-    try {
-        $res = Invoke-RestMethod "http://127.0.0.1:$Port/health" -TimeoutSec 2
-        if ($res.status -eq "ok") { $ok = $true; break }
-    } catch { Start-Sleep -Seconds 1 }
-}
-if (-not $ok) { throw "Server chưa trả lời sau 30 giây. Xem server\logs\server.log" }
+if (-not (Wait-DueSoonHealth $Port)) { throw "Server chưa trả lời sau 30 giây. Xem server\logs\server.log" }
 Write-Host "Server chạy OK." -ForegroundColor Green
 
 $svc = Get-CimInstance Win32_Service -Filter "Name='Cloudflared'" -ErrorAction SilentlyContinue
-Write-Step "Việc còn lại: gắn hostname vào tunnel"
+Write-Step "Việc còn lại: gắn hostname vào tunnel (luôn dùng 127.0.0.1, không dùng localhost)"
 if (-not $svc) {
     Write-Host "Không thấy service Cloudflared trên máy này. Cài tunnel trước (docs/DEPLOY.md mục 2)."
 } elseif ($svc.PathName -match "--token") {
     Write-Host "Tunnel quản lý trên dashboard -> làm theo docs/DEPLOY.md mục 2, cách A:"
     Write-Host "  Cloudflare One -> Networks -> Tunnels -> Public Hostname -> Add"
-    Write-Host "  Service: HTTP  localhost:$Port"
+    Write-Host "  Service: HTTP  127.0.0.1:$Port"
 } else {
     Write-Host "Tunnel quản lý bằng file config.yml -> làm theo docs/DEPLOY.md mục 2, cách B."
-    Write-Host "  Thêm rule:  service: http://localhost:$Port"
+    Write-Host "  Thêm rule:  service: http://127.0.0.1:$Port"
 }
+Write-Host "Chưa có tên miền thì dùng tạm:  cloudflared tunnel --url http://127.0.0.1:$Port"
 Write-Host "Xong thì mở https://<hostname>/health bằng 4G để kiểm tra."
