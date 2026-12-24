@@ -1,7 +1,6 @@
 package com.duesoon.ui.components
 
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -26,5 +25,5 @@ fun ErrorSnackbar(message: UiMessage?, onMessageShown: () -> Unit, onRetry: () -
         shown.value()
         if (result == SnackbarResult.ActionPerformed) retry.value()
     }
-    SnackbarHost(host)
+    GlassSnackbarHost(host)
 }

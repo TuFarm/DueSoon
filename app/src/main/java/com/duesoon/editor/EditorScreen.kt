@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.duesoon.data.model.Course
+import com.duesoon.ui.components.GlassSnackbarHost
 import com.duesoon.ui.theme.DueSoonTheme
 import java.time.Instant
 
@@ -76,7 +77,7 @@ fun EditorScreen(
                 } },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { GlassSnackbarHost(snackbar) },
     ) { padding ->
         BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
             when {

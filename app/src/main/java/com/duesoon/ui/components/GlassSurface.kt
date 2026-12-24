@@ -55,6 +55,17 @@ fun GlassSurface(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    Box(
+        modifier = modifier.glassPanel(state, shape, tint),
+        propagateMinConstraints = true,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides contentColor) { content() }
+    }
+}
+
+/** Vẽ kính trực tiếp trên thành phần Material đã có bề mặt và ngữ nghĩa riêng. */
+@Composable
+internal fun Modifier.glassPanel(state: HazeState?, shape: Shape, tint: Color): Modifier {
     val colors = MaterialTheme.colorScheme
     val backdrop = if (state != null && state.canBlur) {
         Modifier.hazeEffect(state) {
@@ -69,16 +80,11 @@ fun GlassSurface(
     val rim = Brush.verticalGradient(
         listOf(colors.surfaceBright.copy(alpha = 0.9f), colors.outlineVariant.copy(alpha = 0.55f)),
     )
-    Box(
-        modifier = modifier
-            .clip(shape)
-            .then(backdrop)
-            .background(tint.copy(alpha = GlassTintAlpha))
-            .border(1.dp, rim, shape),
-        propagateMinConstraints = true,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor) { content() }
-    }
+    return this
+        .clip(shape)
+        .then(backdrop)
+        .background(tint.copy(alpha = GlassTintAlpha))
+        .border(1.dp, rim, shape)
 }
 
 @Preview(name = "Sáng", showBackground = true)

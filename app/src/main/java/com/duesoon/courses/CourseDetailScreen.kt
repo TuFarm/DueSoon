@@ -23,7 +23,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -47,6 +46,7 @@ import com.duesoon.data.model.CourseMember
 import com.duesoon.ui.components.DueSoonTopBar
 import com.duesoon.ui.components.EmptyState
 import com.duesoon.ui.components.ErrorState
+import com.duesoon.ui.components.GlassSnackbarHost
 import com.duesoon.ui.components.LoadingBox
 import com.duesoon.ui.theme.DueSoonTheme
 import java.time.Instant
@@ -109,7 +109,7 @@ fun CourseDetailScreen(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { GlassSnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (state.course?.isOwner == true) {
                 ExtendedFloatingActionButton(
