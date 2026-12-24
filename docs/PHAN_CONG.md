@@ -8,7 +8,7 @@ Lịch theo tuần xem [GIAI_DOAN.md](GIAI_DOAN.md). Prompt AI gợi ý xem [PRO
 | Thành viên | Vai trò | Phụ trách chính | Việc chung |
 |---|---|---|---|
 | **Tú** | Backend | Server FastAPI + MySQL, JWT, API lớp học, deploy, dữ liệu demo | Giữ tài liệu API |
-| **Toàn** | Mạng + Đăng nhập | Retrofit, xử lý lỗi mạng, LoginScreen, RegisterScreen, OfflineBanner | — |
+| **Toàn** | Mạng + Đăng nhập | Retrofit, xử lý lỗi mạng, LoginScreen, RegisterScreen, OfflineBanner | Tối ưu UI + Liquid Glass (việc bổ sung, xem mục 2) |
 | **Trí** | Kiến trúc + Dữ liệu | Khung project, Hilt, Room, Repository, SyncWorker | Review kiến trúc + kiểm tra "không XML" |
 | **Khôi** | Màn hình chính | Danh sách, tìm kiếm, lọc, sắp xếp, chi tiết, landscape | Tổng hợp slide |
 | **Đăng** | Form + Nhắc nhở | Màn thêm/sửa, Settings, notification, ReminderWorker | — |
@@ -32,7 +32,7 @@ Lịch theo tuần xem [GIAI_DOAN.md](GIAI_DOAN.md). Prompt AI gợi ý xem [PRO
 | 1 | Rà lại `docs/API.md` + JSON mẫu, gửi nhóm chốt. Kết nối MySQL local, kiểm tra 5 bảng (`models.py`). | `docs/API.md`, `database.py`, `models.py` |
 | 2 | Đăng ký/đăng nhập (bcrypt + JWT), `get_current_user`; API bài tập: lấy theo `since`, upsert, xoá mềm, cập nhật trạng thái. Thử hết trên Swagger. | `security.py`, `schemas.py`, `routers/auth.py`, `routers/assignments.py` |
 | 3 | API lớp học: tạo lớp (join code không trùng), tham gia bằng mã, danh sách lớp, thành viên + tiến độ. Chỉ owner đăng bài cho lớp. | `routers/courses.py` |
-| 4 | Deploy Render/Railway + MySQL online; secret trong biến môi trường; dữ liệu demo (3 tài khoản, 1 lớp, 6–8 bài). Hỗ trợ Toàn, Trí tích hợp. | `seed.py`, `.env.example`, `render.yaml` |
+| 4 | Deploy lên máy host qua Cloudflare Tunnel (đổi từ Render/Railway vì hết gói); secret trong biến môi trường; dữ liệu demo (3 tài khoản, 1 lớp, 8 bài). Hỗ trợ Toàn, Trí tích hợp. ✅ Đã deploy | `seed.py`, `.env.example`, `server/scripts/*.ps1`, `docs/DEPLOY.md` |
 | 5 | Viết pytest; sửa lỗi tích hợp; phần server trong README. | `tests/test_auth.py`, `tests/test_courses.py` |
 | 6 | Kiểm tra server còn chạy trước khi quay video và trước hạn nộp. | — |
 
@@ -66,6 +66,36 @@ Lịch theo tuần xem [GIAI_DOAN.md](GIAI_DOAN.md). Prompt AI gợi ý xem [PRO
 - `AuthViewModel`: email sai định dạng hoặc mật khẩu < 6 ký tự thì không gọi API, hiện lỗi.
 
 **Lưu ý hợp đồng:** giữ nguyên chữ ký `LoginRoute(onLoggedIn, onRegisterClick)` và `RegisterRoute(onRegistered, onBack)`.
+
+### Việc bổ sung (giao ngày 24/12/2026): tối ưu UI và hiệu ứng Liquid Glass
+
+**Mục tiêu:** làm app đẹp và mượt hơn trước khi quay video. Thêm hiệu ứng kính (liquid glass) cho **một số ít bề mặt nổi**, không phủ lên toàn bộ app.
+
+**Mẫu tham khảo:** [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) (MIT). Đây là bộ component **React + WebGL**, nên **không đưa code vào app được**: app chỉ dùng Kotlin + Compose, không dùng WebView. Chỉ lấy repo này làm **mẫu thiết kế**: xem demo ở https://liquidglass.onemorethink.dev để học cách kính khúc xạ nền, độ trong, viền sáng và chuyển động lò xo, rồi làm lại bằng Compose.
+
+**Làm bằng Compose:** chọn **một** thư viện, thêm phiên bản vào `gradle/libs.versions.toml` (không ghi phiên bản trực tiếp trong `build.gradle.kts`):
+- [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) (Apache-2.0): hiệu ứng liquid glass cho Compose, có khúc xạ. Đọc README để biết API tối thiểu cần cho khúc xạ.
+- [chrisbanes/haze](https://github.com/chrisbanes/haze) (Apache-2.0): làm mờ nền (frosted glass), đơn giản hơn, ổn định hơn.
+
+**App có `minSdk 26`:** làm mờ cần Android 12 (API 31) trở lên, còn shader khúc xạ thường cần API 33 trở lên. Máy cũ hơn phải **tự quay về** bề mặt bán trong suốt bằng màu `MaterialTheme.colorScheme.surfaceContainer*`, không được crash hay để trống.
+
+| Bước | Việc | File gợi ý |
+|---|---|---|
+| 1 | Tạo `GlassSurface` dùng chung: nhận `shape`, `tint` lấy từ `MaterialTheme`, tự quay về màu bán trong suốt khi API thấp. Có `@Preview` sáng/tối và KDoc. | `ui/components/GlassSurface.kt` |
+| 2 | Thanh điều hướng dưới / rail và FAB dạng kính nổi trên danh sách (tham khảo `GlassTabBar`, `GlassButton`). | `navigation/DueSoonAppScaffold.kt` (**của Bảo**), `assignments/AssignmentListScreen.kt` (**của Khôi**) |
+| 3 | Ô tìm kiếm và top bar dạng kính khi cuộn (tham khảo `GlassSearch`). Giữ nguyên cách sửa lỗi bàn phím tự bật (`Modifier.focusTarget()` trong `AssignmentListScreen`). | `assignments/SearchField.kt`, `assignments/AssignmentListScreen.kt` |
+| 4 | Snackbar và dialog tạo/tham gia lớp dạng kính mờ (tham khảo `GlassToaster`, `GlassDialog`). Vẫn dùng `SnackbarHost` và `AlertDialog` của Material 3, chỉ đổi bề mặt. | `ui/components/`, `courses/*Dialog.kt` |
+| 5 | Rà lại UI: khoảng cách, cỡ chữ, trạng thái loading/empty/error, landscape và tablet, chế độ tối. Chụp ảnh trước/sau cho README và report. | các màn hình |
+
+**Quy tắc khi làm:**
+- **Không XML, không View.** Mọi hiệu ứng làm trong Compose (`Modifier`, `graphicsLayer`, `RenderEffect`/`RuntimeShader` qua Compose). Màu chỉ lấy từ `MaterialTheme`, không ghi mã hex trong màn hình.
+- **Chữ phải đọc được:** độ tương phản tối thiểu WCAG AA (4.5:1 cho chữ thường) ở cả chế độ sáng và tối. Không đặt kính lên từng thẻ trong `LazyColumn`, vì vừa khó đọc vừa giật khi cuộn.
+- **Hiệu năng:** cuộn danh sách vẫn mượt trên emulator. Nếu giật thì bớt hiệu ứng hoặc chỉ làm mờ.
+- **Phối hợp:** `ui.theme`, `ui.components`, `navigation` là của **Bảo**, `assignments` là của **Khôi**. Báo trước khi sửa và nhờ đúng người đó review PR. Không đổi chữ ký các `XxxRoute`.
+- Ghi `AI_LOG.md` nếu dùng AI. Phần giải thích trong report và video phải tự viết.
+
+**Xong khi:** `./gradlew assembleDebug testDebugUnitTest` pass, lệnh kiểm tra "không XML" không in gì, chạy đúng trên emulator API 26 (bề mặt thay thế) và API 33 trở lên (kính), dọc và ngang, sáng và tối. README có ảnh mới.
+
 **Report:** cách app giao tiếp với server, xử lý lỗi mạng. **Video (~2'):** đăng nhập, tắt Wi-Fi thấy banner + nút thử lại.
 
 ---
