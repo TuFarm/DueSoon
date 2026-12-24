@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
@@ -165,7 +166,12 @@ fun AssignmentListScreen(
     }
 
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        // ListDetailPaneScaffold gọi requestFocus() vào pane đang hiện (cả lúc mở app). Không có
+        // focusTarget ở đây thì focus rơi xuống ô tìm kiếm và bàn phím tự bật lên. Màn hình nhận
+        // focus thay cho ô tìm kiếm; chạm vào ô thì bàn phím vẫn hiện như bình thường.
+        modifier = modifier
+            .focusTarget()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             AssignmentListTopBar(
                 isLoading = state.isLoading,
