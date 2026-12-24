@@ -15,8 +15,8 @@ IT133IU – Mobile Application Development – Group Project 2026 · Tú, Toàn,
 | Đăng nhập / đăng ký trong app | ✅ Gọi server thật |
 | Danh sách, tìm kiếm, lọc, chi tiết, landscape | ✅ Đang dùng dữ liệu mẫu (`Fake*Repository`) |
 | Repository thật + `SyncWorker` (đồng bộ với server) | ⏳ Trí, `TODO(Trí – tuần 3)` |
-| Tối ưu UI + hiệu ứng Liquid Glass | ⏳ Toàn, việc bổ sung (xem [docs/PHAN_CONG.md](docs/PHAN_CONG.md), mục 2) |
-| Ảnh chụp màn hình, report, video | ⏳ Cả nhóm |
+| Tối ưu UI + hiệu ứng Liquid Glass | ✅ Xong (làm mờ nền từ API 31, máy cũ hơn dùng nền bán trong suốt) |
+| Ảnh cho report và slide, report, video | ⏳ Cả nhóm |
 
 ## Bắt đầu nhanh
 
@@ -93,9 +93,15 @@ pytest                                               # luôn chạy trên SQLite
 
 | Màn hình | Dọc | Ngang |
 |---|---|---|
-| Bài tập | [TODO] | [TODO] |
-| Lớp học | [TODO] | [TODO] |
-| Chi tiết lớp | [TODO] | [TODO] |
+| Bài tập | <img src="docs/images/bai_tap_doc.png" width="220" alt="Danh sách bài tập, màn dọc"> | <img src="docs/images/bai_tap_ngang.png" width="480" alt="Danh sách và chi tiết bài tập, màn ngang"> |
+| Lớp học | <img src="docs/images/lop_hoc_doc.png" width="220" alt="Danh sách lớp học, màn dọc"> | <img src="docs/images/lop_hoc_ngang.png" width="480" alt="Danh sách lớp học, màn ngang"> |
+| Chi tiết lớp | <img src="docs/images/chi_tiet_lop_doc.png" width="220" alt="Chi tiết lớp học, màn dọc"> | <img src="docs/images/chi_tiet_lop_ngang.png" width="480" alt="Chi tiết lớp học, màn ngang"> |
+
+Màn bài tập trước và sau khi thêm hiệu ứng kính:
+
+| Trước | Sau |
+|---|---|
+| <img src="docs/images/bai_tap_doc_truoc.png" width="220" alt="Danh sách bài tập trước khi thêm hiệu ứng kính"> | <img src="docs/images/bai_tap_doc.png" width="220" alt="Danh sách bài tập sau khi thêm hiệu ứng kính"> |
 
 ## Server và tài khoản demo
 
