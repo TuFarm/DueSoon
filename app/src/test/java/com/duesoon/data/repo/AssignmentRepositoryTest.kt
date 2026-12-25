@@ -24,6 +24,12 @@ import org.junit.Test
 import java.io.IOException
 import java.time.Instant
 
+// The server only accepts UUID ids.
+private const val ITEM_ID = "00000000-0000-0000-0000-000000000001"
+private const val OTHER_ID = "00000000-0000-0000-0000-000000000002"
+private const val POST_ID = "00000000-0000-0000-0000-000000000003"
+private const val NEW_POST_ID = "00000000-0000-0000-0000-000000000004"
+
 class AssignmentRepositoryTest {
     private val dao = FakeAssignmentDao()
     private val courses = FakeCourseDao()
@@ -35,7 +41,7 @@ class AssignmentRepositoryTest {
         override fun schedulePeriodic() = Unit
     }
     private val repository = AssignmentRepositoryImpl(dao, courses, scheduler)
-    private val item = Assignment(id = "x1", title = "Lab", dueAt = Instant.parse("2027-01-01T00:00:00Z"))
+    private val item = Assignment(id = ITEM_ID, title = "Lab", dueAt = Instant.parse("2027-01-01T00:00:00Z"))
 
     @Before
     fun signIn(): Unit = runBlocking {
@@ -58,7 +64,7 @@ class AssignmentRepositoryTest {
 
         assertEquals(SyncOutcome.SUCCESS, engine().sync())
 
-        assertEquals(SyncState.SYNCED, dao.getById("x1")?.syncState)
+        assertEquals(SyncState.SYNCED, dao.getById(ITEM_ID)?.syncState)
         assertEquals("Lab", server.getAssignments(null).single().title)
     }
 
@@ -68,13 +74,13 @@ class AssignmentRepositoryTest {
         engine().sync()
         val later = Instant.now().plusSeconds(60).toString()
         server.upsertAssignment(
-            "x1",
+            ITEM_ID,
             AssignmentUpsertRequest(title = "Lab v2", dueAt = item.dueAt.toString(), updatedAt = later),
         )
 
         engine().sync()
 
-        assertEquals("Lab v2", dao.getById("x1")?.title)
+        assertEquals("Lab v2", dao.getById(ITEM_ID)?.title)
     }
 
     @Test
@@ -87,7 +93,7 @@ class AssignmentRepositoryTest {
 
         assertEquals(SyncOutcome.RETRY, engine(offline).sync())
 
-        assertEquals(SyncState.PENDING, dao.getById("x1")?.syncState)
+        assertEquals(SyncState.PENDING, dao.getById(ITEM_ID)?.syncState)
     }
 
     @Test
@@ -98,7 +104,7 @@ class AssignmentRepositoryTest {
 
         engine().sync()
 
-        assertEquals(null, dao.getById("x1"))
+        assertEquals(null, dao.getById(ITEM_ID))
         assertEquals(0, server.getAssignments(null).size)
     }
 
@@ -107,12 +113,12 @@ class AssignmentRepositoryTest {
         engine().sync()
         repository.save(item)
         engine().onSignedOut()
-        repository.save(item.copy(id = "x2", title = "New user's task"))
+        repository.save(item.copy(id = OTHER_ID, title = "New user's task"))
         server.register(RegisterRequest("other@example.com", "secret123", "Other"))
 
         engine().sync()
 
-        assertEquals(null, dao.getById("x1"))
+        assertEquals(null, dao.getById(ITEM_ID))
         assertEquals("New user's task", server.getAssignments(null).single().title)
     }
 
@@ -130,7 +136,7 @@ class AssignmentRepositoryTest {
     @Test
     fun joiningAClassDoesNotNotifyOldPostsButLaterOnesDo() = runBlocking {
         val course = createClassAsOwner()
-        post(course, "p1", "Old post", 0)
+        post(course, POST_ID, "Old post", 0)
         server.login(LoginRequest("tri@example.com", "secret123"))
         engine().sync()
         server.joinCourse(JoinCourseRequest(course.joinCode))
@@ -139,7 +145,7 @@ class AssignmentRepositoryTest {
         assertEquals(emptyList<String>(), notified)
 
         server.login(LoginRequest("owner@example.com", "secret123"))
-        post(course, "p2", "New post", 60)
+        post(course, NEW_POST_ID, "New post", 60)
         server.login(LoginRequest("tri@example.com", "secret123"))
         engine().sync()
         assertEquals(listOf("New post"), notified)
@@ -153,7 +159,7 @@ class AssignmentRepositoryTest {
         engine().sync()
 
         server.login(LoginRequest("owner@example.com", "secret123"))
-        post(course, "p1", "First post", 0)
+        post(course, POST_ID, "First post", 0)
         server.login(LoginRequest("tri@example.com", "secret123"))
         engine().sync()
 
