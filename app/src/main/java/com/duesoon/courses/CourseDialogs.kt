@@ -1,17 +1,23 @@
 package com.duesoon.courses
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -22,9 +28,45 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalClipboardManager
 import com.duesoon.R
+import com.duesoon.ui.components.glassPanel
 import com.duesoon.ui.theme.DueSoonTheme
+import dev.chrisbanes.haze.HazeState
+
+internal const val CourseDialogOverlayAlpha = 0.5f
+
+/** Lớp phủ mỏng giữ chữ, mã lớp và thông báo lỗi dễ đọc cả trên nền nhiều chi tiết. */
+@Composable
+private fun GlassCourseDialog(
+    glassState: HazeState?,
+    onDismissRequest: () -> Unit,
+    title: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = AlertDialogDefaults.shape
+    AlertDialog(
+        modifier = Modifier.glassPanel(glassState, shape, colors.surfaceContainerHigh),
+        shape = shape,
+        containerColor = colors.surface.copy(alpha = CourseDialogOverlayAlpha),
+        tonalElevation = 0.dp,
+        titleContentColor = colors.onSurface,
+        textContentColor = colors.onSurface,
+        onDismissRequest = onDismissRequest,
+        title = title,
+        text = text,
+        confirmButton = confirmButton,
+        dismissButton = dismissButton,
+    )
+}
+
+/** Vòng chờ vừa chiều cao chữ để nút không phình ra khi đang gửi. */
+@Composable
+private fun ButtonProgress() {
+    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+}
 
 /** Create-class form and the resulting join-code handoff dialog. */
 @Composable
@@ -40,9 +82,11 @@ fun CreateCourseDialog(
     onShare: (String) -> Unit,
     onCopied: () -> Unit,
     onDismiss: () -> Unit,
+    glassState: HazeState? = null,
 ) {
     if (joinCode == null) {
-        AlertDialog(
+        GlassCourseDialog(
+            glassState = glassState,
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.courses_create_title)) },
             text = {
@@ -62,13 +106,13 @@ fun CreateCourseDialog(
                         singleLine = true,
                     )
                     if (errorMessage != null) {
-                        Text(errorMessage, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+                        Text(errorMessage, color = MaterialTheme.colorScheme.error)
                     }
                 }
             },
             confirmButton = {
                 Button(onClick = onCreate, enabled = !isLoading) {
-                    if (isLoading) CircularProgressIndicator()
+                    if (isLoading) ButtonProgress()
                     else Text(stringResource(R.string.courses_create_button))
                 }
             },
@@ -76,7 +120,8 @@ fun CreateCourseDialog(
         )
     } else {
         val clipboard = LocalClipboardManager.current
-        AlertDialog(
+        GlassCourseDialog(
+            glassState = glassState,
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.courses_created_title)) },
             text = {
@@ -90,7 +135,7 @@ fun CreateCourseDialog(
                         fontWeight = FontWeight.Bold,
                         fontSize = 30.sp,
                         letterSpacing = 3.sp,
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                 }
             },
@@ -101,7 +146,7 @@ fun CreateCourseDialog(
                 }) { Text(stringResource(R.string.courses_copy_code)) }
             },
             dismissButton = {
-                androidx.compose.foundation.layout.Row {
+                Row {
                     TextButton(onClick = { onShare(joinCode) }) {
                         Text(stringResource(R.string.courses_share_code))
                     }
@@ -121,8 +166,10 @@ fun JoinCourseDialog(
     onJoinCodeChange: (String) -> Unit,
     onJoin: () -> Unit,
     onDismiss: () -> Unit,
+    glassState: HazeState? = null,
 ) {
-    AlertDialog(
+    GlassCourseDialog(
+        glassState = glassState,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.courses_join_title)) },
         text = {
@@ -142,7 +189,7 @@ fun JoinCourseDialog(
         },
         confirmButton = {
             Button(onClick = onJoin, enabled = !isLoading) {
-                if (isLoading) CircularProgressIndicator()
+                if (isLoading) ButtonProgress()
                 else Text(stringResource(R.string.courses_join_button))
             }
         },
@@ -150,7 +197,37 @@ fun JoinCourseDialog(
     )
 }
 
-@Preview
+@Preview(name = "Tạo lớp", showBackground = true)
+@Preview(name = "Tạo lớp tối", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun CreateCourseDialogPreview() = CourseDialogPreview(joinCode = null)
+
+@Preview(name = "Mã lớp", showBackground = true)
+@Preview(name = "Mã lớp tối", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun CreatedCourseDialogPreview() = CourseDialogPreview(joinCode = "MAD26A")
+
+@Composable
+private fun CourseDialogPreview(joinCode: String?) {
+    DueSoonTheme {
+        CreateCourseDialog(
+            name = "Mobile App Development",
+            courseCode = "IT133IU",
+            joinCode = joinCode,
+            isLoading = false,
+            errorMessage = null,
+            onNameChange = {},
+            onCourseCodeChange = {},
+            onCreate = {},
+            onShare = {},
+            onCopied = {},
+            onDismiss = {},
+        )
+    }
+}
+
+@Preview(name = "Tham gia", showBackground = true)
+@Preview(name = "Tham gia tối", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun JoinCourseDialogPreview() {
     DueSoonTheme { JoinCourseDialog("DSA123", false, null, {}, {}, {}) }

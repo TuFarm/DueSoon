@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.duesoon.BuildConfig
 import com.duesoon.editor.AssignmentTimeDialog
+import com.duesoon.ui.components.GlassSnackbarHost
 import com.duesoon.ui.theme.DueSoonTheme
 import java.util.Locale
 
@@ -122,7 +123,7 @@ fun SettingsScreen(
     Scaffold(
         modifier = modifier,
         topBar = { TopAppBar(title = { Text("Cài đặt") }) },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { GlassSnackbarHost(snackbar) },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when {

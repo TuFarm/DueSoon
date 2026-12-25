@@ -18,115 +18,212 @@ import retrofit2.HttpException
 import retrofit2.Response
 import java.security.MessageDigest
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeParseException
 import java.util.UUID
 
 /**
  * API trong bộ nhớ cho test đồng bộ và bản debug -PuseFakeApi=true.
- * Có sẵn người dùng cho test repository. Đăng ký tài khoản thử trước khi đăng nhập từ UI.
+ * Đăng ký tài khoản thử trước khi đăng nhập. Giờ máy chỉ dùng để phân xử xung đột,
+ * còn giờ server dùng cho truy vấn since và mốc đồng bộ của từng người.
  */
 class FakeApiService(private val now: () -> Instant = Instant::now) : ApiService {
-    private var user = UserDto(id(), "demo@example.com", "Demo")
-    private val users = mutableMapOf(user.id to user)
+    private var signedIn: UserDto? = null
+    private val user: UserDto get() = signedIn ?: fail(401, "Cần đăng nhập")
+    private val users = mutableMapOf<String, UserDto>()
     private val accounts = mutableMapOf<String, Pair<UserDto, ByteArray>>()
-    private val assignments = mutableMapOf<String, AssignmentDto>()
+
+    private data class Assignment(
+        val body: AssignmentUpsertRequest,
+        val ownerId: String,
+        val editedAt: Instant,
+        val changedAt: Instant,
+        val deleted: Boolean = false,
+    )
+
+    private data class Status(val completed: Boolean, val editedAt: Instant, val changedAt: Instant)
+
+    private val assignments = mutableMapOf<String, Assignment>()
     private val courses = mutableMapOf<String, CourseDto>()
-    private val members = mutableMapOf<String, MutableSet<String>>()
-    private val completed = mutableSetOf<Pair<String, String>>()
+    // Giữ thứ tự tham gia, chủ lớp luôn là người đầu tiên.
+    private val members = mutableMapOf<String, MutableMap<String, Instant>>()
+    private val statuses = mutableMapOf<Pair<String, String>, Status>()
 
     override suspend fun register(body: RegisterRequest): TokenResponse {
-        val email = body.email.lowercase()
+        val email = emailKey(body.email)
+        if (body.displayName.isBlank() || body.displayName.length > 100 ||
+            body.password.codePointCount(0, body.password.length) < 6 || body.password.toByteArray().size > 72
+        ) fail(422, "Tên hiển thị hoặc mật khẩu không hợp lệ")
         if (email in accounts) fail(409, "Email đã được sử dụng")
-        user = UserDto(id(), email, body.displayName)
+        signedIn = UserDto(id(), email, body.displayName.trim())
         users[user.id] = user
         accounts[email] = user to fingerprint(body.password)
         return TokenResponse(id())
     }
 
     override suspend fun login(body: LoginRequest): TokenResponse {
-        val account = accounts[body.email.lowercase()]
+        val account = accounts[emailKey(body.email)]
         if (account == null || !account.second.contentEquals(fingerprint(body.password))) {
             fail(401, "Email hoặc mật khẩu không đúng")
         }
-        user = account.first
+        signedIn = account.first
         return TokenResponse(id())
     }
 
     override suspend fun me() = user
 
     override suspend fun getAssignments(since: String?): List<AssignmentDto> {
-        val after = since?.let(Instant::parse)
-        return assignments.values.filter {
-            canRead(it) && (after == null || Instant.parse(it.updatedAt) > after)
-        }.map { it.copy(completed = it.id to user.id in completed) }
+        val caller = user.id
+        val after = since?.let(::timestamp)
+        return assignments.entries.sortedBy { it.value.changedAt }.mapNotNull { (id, item) ->
+            if (!item.canRead(caller)) return@mapNotNull null
+            val latest = item.lastChangeFor(id, caller)
+            if (after == null || latest > after) item.forUser(id, caller, latest) else null
+        }
     }
 
     override suspend fun upsertAssignment(id: String, body: AssignmentUpsertRequest): AssignmentDto {
-        val previous = assignments[id]
-        if (previous != null && previous.ownerId != user.id) fail(403, "Không thể sửa bài này")
-        body.courseId?.let { requireOwner(it) }
-        val item = AssignmentDto(
-            id = id, title = body.title, note = body.note, dueAt = body.dueAt,
-            courseId = body.courseId, ownerId = user.id, updatedAt = body.updatedAt,
-            completed = id to user.id in completed,
-        )
-        assignments[id] = item
-        return item
+        val caller = user.id
+        val key = assignmentKey(id)
+        val edit = timestamp(body.updatedAt)
+        val due = timestamp(body.dueAt)
+        if (body.title.length !in 1..100) fail(422, "Tiêu đề không hợp lệ")
+        val previous = assignments[key]
+        val courseId = if (previous == null) body.courseId else previous.body.courseId
+        if (courseId != null) {
+            requireOwner(courseId)
+        } else if (previous != null && previous.ownerId != caller) {
+            fail(403, "Không thể sửa bài này")
+        }
+
+        if (previous == null || edit > previous.editedAt) {
+            assignments[key] = Assignment(
+                body.copy(courseId = courseId, dueAt = due.toString()), caller, edit, now(),
+            )
+        }
+        return assignments.getValue(key).forUser(key, caller)
     }
 
     override suspend fun deleteAssignment(id: String) {
-        val item = assignments[id] ?: fail(404, "Không tìm thấy bài tập")
-        if (item.ownerId != user.id) fail(403, "Không thể xoá bài này")
-        assignments[id] = item.copy(deleted = true, updatedAt = now().toString())
+        val key = assignmentKey(id)
+        val caller = user.id
+        val item = assignments[key]?.takeUnless { it.deleted } ?: return
+        if (item.ownerId != caller) fail(403, "Không thể xoá bài này")
+        val deletedAt = now()
+        assignments[key] = item.copy(deleted = true, editedAt = deletedAt, changedAt = deletedAt)
     }
 
     override suspend fun updateStatus(id: String, body: StatusRequest) {
-        val item = assignments[id]?.takeIf { canRead(it) && !it.deleted }
+        val key = assignmentKey(id)
+        val edit = timestamp(body.updatedAt)
+        val item = assignments[key]?.takeIf { it.canRead(user.id) }
             ?: fail(404, "Không tìm thấy bài tập")
-        if (body.completed) completed.add(id to user.id) else completed.remove(id to user.id)
-        assignments[id] = item.copy(updatedAt = body.updatedAt)
+        if (item.deleted) return
+        val statusKey = key to user.id
+        val previous = statuses[statusKey]
+        if (previous == null || edit > previous.editedAt) {
+            statuses[statusKey] = Status(body.completed, edit, now())
+        }
     }
 
     override suspend fun createCourse(body: CreateCourseRequest): CourseDto {
-        val code = generateSequence { id().take(6).uppercase() }
+        if (body.name.isBlank() || body.code.isBlank() || body.name.length > 100 || body.code.length > 20) {
+            fail(422, "Tên lớp hoặc mã môn học không hợp lệ")
+        }
+        val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        val code = generateSequence {
+            buildString { repeat(6) { append(alphabet.random()) } }
+        }
             .first { code -> courses.values.none { it.joinCode == code } }
-        val course = CourseDto(id(), body.name, body.code, code, isOwner = true)
+        val course = CourseDto(id(), body.name.trim(), body.code.trim(), code, isOwner = true)
+        val ownerId = user.id
         courses[course.id] = course
-        members[course.id] = linkedSetOf(user.id)
+        members[course.id] = linkedMapOf(ownerId to now())
         return course
     }
 
     override suspend fun joinCourse(body: JoinCourseRequest): CourseDto {
-        val course = courses.values.find { it.joinCode == body.joinCode }
+        if (body.joinCode.length != 6) fail(422, "Mã tham gia phải có 6 ký tự")
+        val course = courses.values.find { it.joinCode.equals(body.joinCode, ignoreCase = true) }
             ?: fail(404, "Mã lớp không đúng")
-        if (!members.getValue(course.id).add(user.id)) fail(409, "Bạn đã tham gia lớp này")
+        val roster = members.getValue(course.id)
+        if (user.id in roster) fail(409, "Bạn đã tham gia lớp này")
+        roster[user.id] = now()
         return course.copy(isOwner = false)
     }
 
-    override suspend fun getCourses() = courses.values
-        .filter { user.id in members.getValue(it.id) }
-        .map { it.copy(isOwner = members.getValue(it.id).first() == user.id) }
+    override suspend fun getCourses(): List<CourseDto> {
+        val caller = user.id
+        return courses.values
+            .filter { caller in members.getValue(it.id) }
+            .sortedBy { members.getValue(it.id).getValue(caller) }
+            .map { it.copy(isOwner = members.getValue(it.id).keys.first() == caller) }
+    }
 
     override suspend fun getMembers(courseId: String): List<CourseMemberDto> {
         requireOwner(courseId)
-        val items = assignments.values.filter { it.courseId == courseId && !it.deleted }
-        return members.getValue(courseId).map { memberId ->
+        val items = assignments.filterValues { it.body.courseId == courseId && !it.deleted }.keys
+        return members.getValue(courseId).keys.map { memberId ->
             val member = users.getValue(memberId)
             CourseMemberDto(
                 member.id, member.displayName, member.email,
                 role = if (memberId == user.id) "OWNER" else "MEMBER",
-                completedCount = items.count { it.id to memberId in completed },
+                completedCount = items.count { statuses[it to memberId]?.completed == true },
                 totalCount = items.size,
             )
         }
     }
 
     private fun requireOwner(courseId: String) {
-        val owner = members[courseId]?.first() ?: fail(404, "Không tìm thấy lớp")
+        val owner = members[courseId]?.keys?.first() ?: fail(404, "Không tìm thấy lớp")
         if (owner != user.id) fail(403, "Chỉ chủ lớp có quyền thực hiện")
     }
 
-    private fun canRead(item: AssignmentDto) = item.ownerId == user.id ||
-        item.courseId?.let { user.id in members.getValue(it) } == true
+    private fun Assignment.canRead(caller: String) =
+        body.courseId?.let { caller in members.getValue(it) } ?: (ownerId == caller)
+
+    private fun Assignment.lastChangeFor(id: String, caller: String): Instant {
+        val status = statuses[id to caller]
+        val joinedAt = body.courseId?.let { members.getValue(it)[caller] }
+        return maxOf(changedAt, status?.changedAt ?: changedAt, joinedAt ?: changedAt)
+    }
+
+    private fun Assignment.forUser(
+        id: String,
+        caller: String,
+        latest: Instant = lastChangeFor(id, caller),
+    ): AssignmentDto {
+        return AssignmentDto(
+            id = id, title = body.title, note = body.note, dueAt = body.dueAt,
+            courseId = body.courseId, ownerId = ownerId, updatedAt = latest.toString(),
+            completed = statuses[id to caller]?.completed == true, deleted = deleted,
+        )
+    }
+
+    private fun assignmentKey(value: String): String {
+        if (!uuidPattern.matches(value)) fail(422, "ID bài tập phải là UUID")
+        return value.lowercase()
+    }
+
+    private fun timestamp(value: String): Instant = try {
+        LocalDateTime.parse(value).toInstant(ZoneOffset.UTC)
+    } catch (_: DateTimeParseException) {
+        try {
+            Instant.parse(value)
+        } catch (_: DateTimeParseException) {
+            fail(422, "Thời gian không hợp lệ")
+        }
+    }
+
+    private fun emailKey(value: String): String {
+        val email = value.trim().lowercase()
+        if (!emailPattern.matches(email)) fail(422, "Email không hợp lệ")
+        return email
+    }
+
+    private val emailPattern = Regex("""[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+""")
+    private val uuidPattern = Regex("(?i)[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}")
 
     private fun id() = UUID.randomUUID().toString()
 

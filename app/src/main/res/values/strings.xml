@@ -8,6 +8,7 @@
 
     <!-- Chung -->
     <string name="action_retry">Thử lại</string>
+    <string name="action_dismiss_snackbar">Đóng thông báo</string>
     <string name="action_back">Quay lại</string>
 
     <!-- Tài khoản -->

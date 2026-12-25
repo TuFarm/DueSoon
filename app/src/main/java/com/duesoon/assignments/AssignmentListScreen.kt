@@ -1,16 +1,22 @@
 package com.duesoon.assignments
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -21,12 +27,12 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
@@ -34,19 +40,24 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.focusTarget
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -55,7 +66,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.duesoon.R
 import com.duesoon.data.model.Course
 import com.duesoon.data.repo.FakeAssignmentRepository
+import com.duesoon.ui.components.GlassSnackbarHost
+import com.duesoon.ui.components.GlassSurface
+import com.duesoon.ui.components.glassSource
 import com.duesoon.ui.theme.DueSoonTheme
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 import java.time.Instant
 
@@ -165,6 +180,11 @@ fun AssignmentListScreen(
         }
     }
 
+    val glassState = rememberHazeState()
+    val scrolled by remember(scrollBehavior) {
+        derivedStateOf { scrollBehavior.state.contentOffset < 0f || scrollBehavior.state.heightOffset < 0f }
+    }
+    val refreshState = rememberPullToRefreshState()
     Scaffold(
         // ListDetailPaneScaffold gọi requestFocus() vào pane đang hiện (cả lúc mở app). Không có
         // focusTarget ở đây thì focus rơi xuống ô tìm kiếm và bàn phím tự bật lên. Màn hình nhận
@@ -173,45 +193,80 @@ fun AssignmentListScreen(
             .focusTarget()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            AssignmentListTopBar(
-                isLoading = state.isLoading,
-                hasLoadError = state.loadErrorRes != null,
-                totalCount = state.totalCount,
-                remainingCount = state.remainingCount,
-                sortOrder = state.sortOrder,
-                onSortOrderChange = onSortOrderChange,
-                scrollBehavior = scrollBehavior,
-            )
+            // Một lớp mờ liền mạch để chữ trên thẻ không lọt qua khe quanh ô tìm kiếm.
+            GlassSurface(
+                state = if (scrolled) glassState else null,
+                shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
+                tint = MaterialTheme.colorScheme.surface,
+            ) {
+                Column {
+                    AssignmentListTopBar(
+                        isLoading = state.isLoading,
+                        hasLoadError = state.loadErrorRes != null,
+                        totalCount = state.totalCount,
+                        remainingCount = state.remainingCount,
+                        sortOrder = state.sortOrder,
+                        onSortOrderChange = onSortOrderChange,
+                        scrollBehavior = scrollBehavior,
+                    )
+                    SearchField(
+                        query = state.query,
+                        onQueryChange = onQueryChange,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+                    )
+                }
+            }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddClick) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(R.string.assignment_add),
-                )
+            val shape = FloatingActionButtonDefaults.shape
+            GlassSurface(
+                // Lót màu đặc để bóng đổ không lọt qua kính trên máy không làm mờ được (API < 31).
+                modifier = Modifier.shadow(6.dp, shape)
+                    .background(MaterialTheme.colorScheme.primaryContainer, shape),
+                state = glassState,
+                shape = shape,
+                tint = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ) {
+                FloatingActionButton(
+                    onClick = onAddClick,
+                    shape = shape,
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(R.string.assignment_add),
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
             }
         },
         snackbarHost = {
             if (snackbarHostState != null) {
-                SnackbarHost(snackbarHostState)
+                GlassSnackbarHost(snackbarHostState, glassState)
             }
         },
     ) { innerPadding ->
-        Column(
+        // Cho thẻ cuộn sau kính nhưng giữ hàng lọc và chỉ báo làm mới dưới ô tìm kiếm.
+        val direction = LocalLayoutDirection.current
+        val headerHeight = innerPadding.calculateTopPadding()
+        Box(
             modifier = Modifier
-                .padding(innerPadding)
+                .padding(
+                    start = innerPadding.calculateStartPadding(direction),
+                    end = innerPadding.calculateEndPadding(direction),
+                    bottom = innerPadding.calculateBottomPadding(),
+                )
+                .consumeWindowInsets(innerPadding)
                 .fillMaxSize()
-                .imePadding(),
+                .imePadding()
+                .glassSource(glassState),
         ) {
-            SearchField(
-                query = state.query,
-                onQueryChange = onQueryChange,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            )
-
             when {
                 state.isLoading -> Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.padding(top = headerHeight).fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
                     CircularProgressIndicator()
@@ -219,16 +274,24 @@ fun AssignmentListScreen(
                 state.loadErrorRes != null -> AssignmentListErrorState(
                     message = stringResource(state.loadErrorRes),
                     onRetry = onRetryLoad,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.padding(top = headerHeight).fillMaxSize(),
                 )
                 else -> PullToRefreshBox(
                     isRefreshing = state.isRefreshing,
                     onRefresh = onRefresh,
+                    state = refreshState,
+                    indicator = {
+                        PullToRefreshDefaults.Indicator(
+                            state = refreshState,
+                            isRefreshing = state.isRefreshing,
+                            modifier = Modifier.align(Alignment.TopCenter).padding(top = headerHeight),
+                        )
+                    },
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 2.dp, bottom = 88.dp),
+                        contentPadding = PaddingValues(top = headerHeight + 2.dp, bottom = 88.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         item(
@@ -298,6 +361,10 @@ private fun AssignmentListTopBar(
 
     TopAppBar(
         scrollBehavior = scrollBehavior,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Transparent,
+            scrolledContainerColor = Color.Transparent,
+        ),
         navigationIcon = {
             Icon(
                 painter = painterResource(R.drawable.ic_duesoon_mark),
@@ -318,7 +385,8 @@ private fun AssignmentListTopBar(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // onSurfaceVariant chỉ đạt 4,2:1 trên kính khi thẻ tối màu cuộn phía sau.
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }

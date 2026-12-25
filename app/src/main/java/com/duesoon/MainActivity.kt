@@ -3,12 +3,13 @@ package com.duesoon
 import android.os.Bundle
 import android.content.Context
 import android.content.Intent
-import android.view.Window
+import android.graphics.Color
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,7 +19,6 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.core.view.WindowCompat
 import com.duesoon.navigation.AppNavHost
 import com.duesoon.navigation.assignmentIdFromDeepLink
 import com.duesoon.ui.theme.DueSoonTheme
@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
             ?: savedInstanceState?.getString(PENDING_ASSIGNMENT_KEY)
         enableEdgeToEdge()
         setContent {
-            DueSoonRoot(window, pendingAssignmentId) {
+            DueSoonRoot(this, pendingAssignmentId) {
                 pendingAssignmentId = null
                 if (intent.action == Intent.ACTION_VIEW) {
                     setIntent(Intent(this, MainActivity::class.java))
@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun DueSoonRoot(
-    window: Window,
+    activity: ComponentActivity,
     pendingAssignmentId: String?,
     onAssignmentLinkHandled: () -> Unit,
 ) {
@@ -85,11 +85,10 @@ private fun DueSoonRoot(
         .map { preferences -> preferences[DarkModeKey] ?: false }
         .collectAsStateWithLifecycle(initialValue = false)
 
-    SideEffect {
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !darkMode
-            isAppearanceLightNavigationBars = !darkMode
-        }
+    // Theo công tắc trong app, không theo hệ thống. Nếu không, API 26–28 hiện nút trắng trên nền sáng.
+    LaunchedEffect(darkMode) {
+        val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkMode }
+        activity.enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
     }
 
     DueSoonTheme(darkTheme = darkMode) {

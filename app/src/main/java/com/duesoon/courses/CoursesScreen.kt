@@ -23,7 +23,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,8 +45,11 @@ import com.duesoon.R
 import com.duesoon.data.model.Course
 import com.duesoon.ui.components.DueSoonTopBar
 import com.duesoon.ui.components.EmptyState
+import com.duesoon.ui.components.GlassSnackbarHost
 import com.duesoon.ui.components.LoadingBox
+import com.duesoon.ui.components.glassSource
 import com.duesoon.ui.theme.DueSoonTheme
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 
 /** Collects class state and forwards user actions to [CourseViewModel]. */
@@ -93,12 +95,14 @@ fun CoursesScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val glassState = rememberHazeState()
     val copiedMessage = stringResource(R.string.courses_copied)
     val messageText = state.message?.let { courseMessageText(it) }
     var menuExpanded by remember { mutableStateOf(false) }
 
-    LaunchedEffect(messageText) {
-        if (messageText != null) {
+    // Khi dialog mở, lỗi hiện ngay trong dialog. Snackbar nằm khuất phía sau và sẽ xoá mất lỗi đó.
+    LaunchedEffect(messageText, state.dialog) {
+        if (messageText != null && state.dialog == CourseDialogState.NONE) {
             snackbarHostState.showSnackbar(messageText)
             onMessageShown()
         }
@@ -117,7 +121,7 @@ fun CoursesScreen(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { GlassSnackbarHost(snackbarHostState, glassState) },
         floatingActionButton = {
             Column(horizontalAlignment = Alignment.End) {
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
@@ -145,17 +149,20 @@ fun CoursesScreen(
             }
         },
     ) { innerPadding ->
+        // Chỉ ghi nền khi có lớp kính nổi. Không đưa chính Snackbar vào nguồn làm mờ.
+        val showGlass = state.dialog != CourseDialogState.NONE || snackbarHostState.currentSnackbarData != null
+        val body = Modifier.padding(innerPadding).then(if (showGlass) Modifier.glassSource(glassState) else Modifier)
         if (state.isLoading) {
-            LoadingBox(modifier = Modifier.padding(innerPadding))
+            LoadingBox(modifier = body)
         } else if (state.courses.isEmpty()) {
             EmptyState(
                 title = stringResource(R.string.courses_empty_title),
                 message = stringResource(R.string.courses_empty_message),
-                modifier = Modifier.padding(innerPadding),
+                modifier = body,
             )
         } else {
             LazyColumn(
-                modifier = Modifier.padding(innerPadding),
+                modifier = body,
                 contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -176,6 +183,7 @@ fun CoursesScreen(
     when (state.dialog) {
         CourseDialogState.CREATE, CourseDialogState.CREATED -> {
             CreateCourseDialog(
+                glassState = glassState,
                 name = state.name,
                 courseCode = state.code,
                 joinCode = state.createdCourse?.joinCode.takeIf { state.dialog == CourseDialogState.CREATED },
@@ -199,6 +207,7 @@ fun CoursesScreen(
         }
         CourseDialogState.JOIN -> {
             JoinCourseDialog(
+                glassState = glassState,
                 joinCode = state.joinCode,
                 isLoading = state.isSubmitting,
                 errorMessage = state.message?.let { courseMessageText(it) },

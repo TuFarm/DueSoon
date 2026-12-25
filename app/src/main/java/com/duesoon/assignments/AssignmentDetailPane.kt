@@ -28,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.duesoon.R
 import com.duesoon.data.model.Assignment
+import com.duesoon.ui.components.GlassSnackbarHost
 import com.duesoon.ui.theme.DueSoonTheme
 import java.time.Duration
 import java.time.Instant
@@ -83,7 +83,7 @@ fun AssignmentDetailPane(
             modifier = modifier,
             snackbarHost = {
                 if (snackbarHostState != null) {
-                    SnackbarHost(snackbarHostState)
+                    GlassSnackbarHost(snackbarHostState)
                 }
             },
         ) { innerPadding ->
@@ -191,7 +191,7 @@ fun AssignmentDetailPane(
         },
         snackbarHost = {
             if (snackbarHostState != null) {
-                SnackbarHost(snackbarHostState)
+                GlassSnackbarHost(snackbarHostState)
             }
         },
     ) { innerPadding ->
