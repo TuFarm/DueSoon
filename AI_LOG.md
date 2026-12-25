@@ -46,7 +46,9 @@ Cột "Đã sửa / kiểm tra" ghi rõ mình đã chỉnh gì, test gì, hiểu
 
 | Ngày | Công cụ | Dùng làm gì | File liên quan | Đã sửa / kiểm tra |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-23 | Claude, Claude Code | Commit `72ef695`: Repository thật, đồng bộ, DAO và unit test; sửa lỗi đồng bộ khi đổi tài khoản và thông báo bài mới của lớp | `data/local/*Dao.kt`, `data/repo/*`, `sync/*`, `di/*`, `DueSoonApp.kt`, test | (Trí điền) |
+| 2026-12-24 | Claude | Sửa: giữ lại bài người dùng mới thêm khi đổi tài khoản, thêm 1 test | `sync/*`, `data/local/AssignmentDao.kt`, `DueSoonApp.kt`, test | (Trí điền) |
+| 2026-12-25 | Claude | Sửa: test đồng bộ dùng id dạng UUID theo API giả lập mới | `AssignmentRepositoryTest.kt` | (Trí điền) |
 
 ## Khôi
 
