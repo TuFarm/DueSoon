@@ -5,7 +5,7 @@
 
 ## Quy ước chung
 
-- Base URL: debug `http://10.0.2.2:8000/` (emulator → máy tính); release `https://public-diane-languages-processes.trycloudflare.com/` qua Cloudflare quick tunnel trên máy host. Địa chỉ `trycloudflare.com` đổi khi tunnel chạy lại; địa chỉ đang dùng luôn là `BASE_URL` release trong `app/build.gradle.kts` (xem `docs/DEPLOY.md`).
+- Base URL: debug `http://10.0.2.2:8000/` (emulator → máy tính); release `https://grows-arg-name-arcade.trycloudflare.com/` qua Cloudflare quick tunnel trên máy host. Địa chỉ `trycloudflare.com` đổi khi tunnel chạy lại; địa chỉ đang dùng luôn là `BASE_URL` release trong `app/build.gradle.kts` (xem `docs/DEPLOY.md`).
 - JSON dùng `snake_case`. Thời gian là chuỗi ISO-8601 UTC, ví dụ `"2026-12-20T16:59:00Z"`.
   - Server **luôn trả** thời gian có `Z`, có thể kèm phần lẻ giây (`"2026-12-20T16:59:00.123000Z"`); `Instant.parse` đọc được cả hai.
   - App nên gửi lên dạng có `Z` (`Instant.toString()`). Nếu gửi múi giờ khác (`+07:00`), server tự đổi về UTC; nếu thiếu múi giờ, server coi là UTC.
