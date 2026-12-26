@@ -68,9 +68,15 @@ class EditorViewModel internal constructor(
                         note = existing?.note.orEmpty(),
                         dueAt = existing?.dueAt,
                         courseId = selectedId,
-                        courseName = allCourses.find { c -> c.id == selectedId }?.name ?: existing?.courseName,
+                        courseName = selectedId?.let { courseId ->
+                            allCourses.find { c -> c.id == courseId }?.name ?: existing?.courseName
+                        },
                         courses = allCourses.filter { c -> c.isOwner },
-                        courseLocked = args.courseId != null || existing?.courseId != null,
+                        // API không cho thay đổi courseId của bất kỳ bài đã tồn tại.
+                        courseLocked = args.courseId != null || existing != null,
+                        validation = AssignmentValidator.validate(
+                            existing?.title.orEmpty(), existing?.dueAt, Instant.now(),
+                        ).let { ValidationResult(dueAtWarning = it.dueAtWarning) },
                         isLoading = false,
                         loadError = null,
                     )
@@ -118,9 +124,13 @@ class EditorViewModel internal constructor(
                 // Giữ nguyên trạng thái hoàn thành, kể cả nếu được cập nhật khi đang sửa.
                 val latest = if (original != null) assignments.observeAssignment(id).first()
                     ?: error("Assignment no longer exists") else null
-                if (state.courseId != null && courses.observeCourses().first()
-                        .none { it.id == state.courseId && it.isOwner }) {
-                    error("Course owner required")
+                // Kiểm tra hợp đồng API ngay trước khi ghi Room, kể cả khi có cập nhật nền.
+                if (latest != null && latest.courseId != state.courseId) {
+                    error("Assignment course cannot change")
+                }
+                val selectedCourse = state.courseId?.let { courseId ->
+                    courses.observeCourses().first().firstOrNull { it.id == courseId && it.isOwner }
+                        ?: error("Course owner required")
                 }
                 assignments.save(Assignment(
                     id = id,
@@ -128,7 +138,7 @@ class EditorViewModel internal constructor(
                     note = state.note.trim(),
                     dueAt = dueAt,
                     courseId = state.courseId,
-                    courseName = state.courseName,
+                    courseName = selectedCourse?.name,
                     completed = latest?.completed ?: false,
                     updatedAt = Instant.now(),
                 ))
