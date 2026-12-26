@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.duesoon.data.repo.AssignmentRepository
+import com.duesoon.data.remote.TokenStore
 import com.duesoon.settings.SettingsRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -20,12 +21,24 @@ class ReminderWorker @AssistedInject constructor(
     private val assignments: AssignmentRepository,
     private val settings: SettingsRepository,
     private val notifications: NotificationHelper,
+    private val tokens: TokenStore,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         return try {
-            if (settings.settings.first().remindersEnabled && notifications.canNotify()) {
+            val token = tokens.token.first()
+            if (token == null) {
+                notifications.clearReminderNotifications()
+                return Result.success()
+            }
+            notifications.createChannels()
+            if (settings.settings.first().remindersEnabled && notifications.canNotifyReminders()) {
                 val items = selectDueSoon(assignments.observeAssignments().first(), Instant.now(), ReminderScheduler.ZONE)
-                notifications.showDueSoon(items)
+                // Dữ liệu Room có thể được giữ lại khi đăng xuất để không làm mất thay đổi offline.
+                // Kiểm tra lần nữa nếu phiên/quyền/công tắc đổi trong lúc đọc dữ liệu.
+                if (tokens.token.first() == token && settings.settings.first().remindersEnabled &&
+                    notifications.canNotifyReminders()) {
+                    notifications.showDueSoon(items)
+                }
             }
             Result.success()
         } catch (e: CancellationException) {
