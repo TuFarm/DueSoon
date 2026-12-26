@@ -105,7 +105,7 @@ Màn bài tập trước và sau khi thêm hiệu ứng kính:
 
 ## Server và tài khoản demo
 
-- URL server public: `https://public-diane-languages-processes.trycloudflare.com/` (bản release dùng URL này). Server chạy trên máy host của Tú qua Cloudflare quick tunnel, xem [docs/DEPLOY.md](docs/DEPLOY.md). Đây là địa chỉ `trycloudflare.com` nên **sẽ đổi nếu máy host khởi động lại**; khi đó Tú cập nhật lại trong repo. Kiểm tra server: `/health`, Swagger: `/docs`.
+- URL server public: `https://grows-arg-name-arcade.trycloudflare.com/` (bản release dùng URL này). Server chạy trên máy host của Tú qua Cloudflare quick tunnel, xem [docs/DEPLOY.md](docs/DEPLOY.md). Đây là địa chỉ `trycloudflare.com` nên **sẽ đổi nếu máy host khởi động lại**; khi đó Tú cập nhật lại trong repo. Kiểm tra server: `/health`, Swagger: `/docs`.
 - Tài khoản demo do `python seed.py` tạo, mật khẩu chung `demo1234`:
 
 | Email | Vai trò trong lớp demo |
