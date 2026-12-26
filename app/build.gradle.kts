@@ -35,7 +35,9 @@ android {
         release {
             buildConfigField("boolean", "USE_FAKE_API", "false")
             // TODO(Tú – tuần 4): thay bằng URL server đã deploy (Render/Railway).
-            buildConfigField("String", "BASE_URL", "\"https://public-diane-languages-processes.trycloudflare.com/\"")
+            buildConfigField("String", "BASE_URL", "\"https://grows-arg-name-arcade.trycloudflare.com/\"")
+            // Ký tạm bằng khoá debug để cài được lên máy khi demo.
+            signingConfig = signingConfigs.getByName("debug")
             optimization {
                 enable = false
             }

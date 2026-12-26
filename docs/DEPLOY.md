@@ -12,9 +12,9 @@ App Android ──HTTPS──> Cloudflare ──tunnel──> cloudflared (máy 
 - **Cổng 8765, không phải 8000:** máy dev chạy uvicorn ở 8000 (README), còn trên máy host thì cổng 8000 hay bị server khác chiếm, kể cả chỉ chiếm phía IPv6 `[::1]:8000`. Vì vậy script trên máy host mặc định dùng **8765**, và tunnel luôn trỏ vào **`127.0.0.1`**, không dùng `localhost`. Trên Windows `localhost` có thể được hiểu là `::1`, khi đó cloudflared báo `Unable to reach the origin service ... EOF` và trình duyệt thấy lỗi 502.
 - `render.yaml` được giữ lại làm phương án dự phòng, không dùng trong cách này.
 
-**Địa chỉ đang dùng:** `https://public-diane-languages-processes.trycloudflare.com/` (quick tunnel, cách C ở mục 2), trùng với `BASE_URL` bản release trong `app/build.gradle.kts`.
+**Địa chỉ đang dùng:** `https://grows-arg-name-arcade.trycloudflare.com/` (quick tunnel, cách C ở mục 2), trùng với `BASE_URL` bản release trong `app/build.gradle.kts`.
 `example.com` là miền dành riêng cho ví dụ, không ai đăng ký được, nên chưa gọi tới server nào cả.
-Khi tunnel chạy lại (địa chỉ đổi) hoặc chuyển sang tên miền riêng, **tìm và thay `public-diane-languages-processes.trycloudflare.com` trong cả repo** (app, README, `docs/API.md`, file này) bằng địa chỉ mới. Các ví dụ bên dưới ghi `duesoon.<miền-của-bạn>` là cho trường hợp có tên miền riêng.
+Khi tunnel chạy lại (địa chỉ đổi) hoặc chuyển sang tên miền riêng, **tìm và thay `grows-arg-name-arcade.trycloudflare.com` trong cả repo** (app, README, `docs/API.md`, file này) bằng địa chỉ mới. Các ví dụ bên dưới ghi `duesoon.<miền-của-bạn>` là cho trường hợp có tên miền riêng.
 
 ---
 
@@ -170,8 +170,8 @@ Rồi chạy `sudo systemctl enable --now duesoon` và xem log bằng `journalct
 
 Dùng điện thoại tắt Wi-Fi (chạy 4G) hoặc một máy khác:
 ```
-https://public-diane-languages-processes.trycloudflare.com/health  -> {"status":"ok"}
-https://public-diane-languages-processes.trycloudflare.com/docs    -> Swagger, thử Authorize với tài khoản demo
+https://grows-arg-name-arcade.trycloudflare.com/health  -> {"status":"ok"}
+https://grows-arg-name-arcade.trycloudflare.com/docs    -> Swagger, thử Authorize với tài khoản demo
 ```
 
 ## 5. Cấu hình Cloudflare dễ chặn app
@@ -188,7 +188,7 @@ HTTPS do Cloudflare lo, nên bản release của app dùng `https://` và **khô
 
 ## 6. Báo cho nhóm
 
-- **Toàn:** `BASE_URL` bản release trong `app/build.gradle.kts` là `https://public-diane-languages-processes.trycloudflare.com/`. Tú cập nhật chuỗi này khi địa chỉ đổi. Muốn thử bản debug trên điện thoại thật (không có `10.0.2.2`) thì dùng tạm URL này trên máy mình, không commit.
+- **Toàn:** `BASE_URL` bản release trong `app/build.gradle.kts` là `https://grows-arg-name-arcade.trycloudflare.com/`. Tú cập nhật chuỗi này khi địa chỉ đổi. Muốn thử bản debug trên điện thoại thật (không có `10.0.2.2`) thì dùng tạm URL này trên máy mình, không commit.
 - **Mọi người:** tài khoản demo là `tu.demo@example.com`, `khoi.demo@example.com`, `dang.demo@example.com`, mật khẩu `demo1234`. Mã lớp là `MAD26A`.
 
 ## 7. Cập nhật server khi có code mới
