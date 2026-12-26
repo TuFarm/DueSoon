@@ -19,13 +19,21 @@ import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Các thao tác thông báo phục vụ Cài đặt, có thể thay bằng fake khi kiểm thử. */
+interface ReminderNotificationControls {
+    fun createChannels()
+    fun canNotifyReminders(): Boolean
+    fun clearReminderNotifications()
+    fun clearNotifications()
+}
+
 /** Tạo channel và chuyển notification thành deep link đến bài tập. */
 @Singleton
 class NotificationHelper @Inject constructor(
     @ApplicationContext private val context: Context,
-) {
+) : ReminderNotificationControls {
     /** Có thể gọi nhiều lần; không thay đổi cài đặt channel của người dùng. */
-    fun createChannels() {
+    override fun createChannels() {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager?.createNotificationChannels(listOf(
             NotificationChannel(CHANNEL_REMINDER, "Nhắc hạn nộp", NotificationManager.IMPORTANCE_DEFAULT),
@@ -40,8 +48,25 @@ class NotificationHelper @Inject constructor(
             PackageManager.PERMISSION_GRANTED) &&
             NotificationManagerCompat.from(context).areNotificationsEnabled()
 
+    /** Kiểm tra cả channel nhắc hạn, không nhầm với channel bài tập mới. */
+    override fun canNotifyReminders(): Boolean = canNotifyChannel(CHANNEL_REMINDER)
+
+    private fun canNotifyChannel(channel: String): Boolean {
+        if (!canNotify()) return false
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+        return manager.getNotificationChannel(channel)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** Tắt nhắc hạn không được xóa thông báo bài tập mới của lớp. */
+    override fun clearReminderNotifications() {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.activeNotifications
+            .filter { it.notification.channelId == CHANNEL_REMINDER }
+            .forEach { manager.cancel(it.tag, it.id) }
+    }
+
     /** Xóa các thông báo của app khi người dùng đăng xuất. */
-    fun clearNotifications() {
+    override fun clearNotifications() {
         NotificationManagerCompat.from(context).cancelAll()
     }
 
@@ -60,7 +85,7 @@ class NotificationHelper @Inject constructor(
 
     private fun show(assignment: Assignment, channel: String, title: String, body: String) {
         createChannels()
-        if (!canNotify()) return
+        if (!canNotifyChannel(channel)) return
         val uri = Uri.parse(DEEP_LINK_ASSIGNMENT + Uri.encode(assignment.id))
         val intent = Intent(Intent.ACTION_VIEW, uri, context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP

@@ -39,6 +39,10 @@ class DueSoonSelectorTest {
         assertEquals(Duration.ofMinutes(90), reminderDelay(now, 8, 30, zone))
     }
 
+    @Test fun reminderDelayAtChosenTimeRollsToTomorrow() {
+        assertEquals(Duration.ofHours(24), reminderDelay(now, 7, 0, zone))
+    }
+
     @Test fun reminderDelayAfterChosenTimeRollsToTomorrow() {
         assertEquals(Duration.ofHours(23), reminderDelay(now, 6, 0, zone))
     }

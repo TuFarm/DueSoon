@@ -48,7 +48,12 @@ fun SettingsRoute(
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) viewModel.onRemindersEnabled(true) else viewModel.onPermissionDenied()
     }
-    LaunchedEffect(state.loggedOut) { if (state.loggedOut) onLoggedOut() }
+    LaunchedEffect(state.loggedOut) {
+        if (state.loggedOut) {
+            viewModel.onLogoutHandled()
+            onLoggedOut()
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
 
     SettingsScreen(
@@ -134,6 +139,7 @@ fun SettingsScreen(
                 ) {
                     Text(state.loadError, color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = onRetry) { Text("Thử lại") }
+                    TextButton(onClick = { showLogout = true }, enabled = enabled) { Text("Đăng xuất") }
                 }
                 else -> Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -162,7 +168,7 @@ fun SettingsScreen(
                         ListItem(
                             modifier = Modifier.clickable(enabled = enabled) { showTime = true },
                             headlineContent = { Text("Giờ nhắc hằng ngày") },
-                            supportingContent = { Text("Múi giờ Việt Nam") },
+                            supportingContent = { Text("Giờ Việt Nam · Có thể trễ do hệ thống") },
                             leadingContent = { Icon(Icons.Default.Schedule, contentDescription = null) },
                             trailingContent = { Text(String.format(Locale.ROOT, "%02d:%02d",
                                 state.settings.hour, state.settings.minute)) },

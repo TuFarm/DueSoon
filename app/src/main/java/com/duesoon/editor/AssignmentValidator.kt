@@ -13,11 +13,14 @@ data class ValidationResult(
 
 /** Kiểm tra dữ liệu độc lập với Android và Compose. */
 object AssignmentValidator {
+    /** Đếm Unicode code point như giới hạn 100 ký tự của API. */
+    fun titleLength(title: String): Int = title.trim().let { it.codePointCount(0, it.length) }
+
     fun validate(title: String, dueAt: Instant?, now: Instant): ValidationResult =
         ValidationResult(
             titleError = when {
                 title.isBlank() -> "Vui lòng nhập tiêu đề"
-                title.trim().length > 100 -> "Tiêu đề không được quá 100 ký tự"
+                titleLength(title) > 100 -> "Tiêu đề không được quá 100 ký tự"
                 else -> null
             },
             dueAtError = if (dueAt == null) "Vui lòng chọn hạn nộp" else null,

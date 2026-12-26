@@ -27,6 +27,13 @@ class AssignmentValidatorTest {
         assertTrue(AssignmentValidator.validate("a".repeat(100), future, now).isValid)
     }
 
+    @Test fun unicodeTitleCountMatchesServerLimit() {
+        val title = "😀".repeat(100)
+        assertEquals(100, AssignmentValidator.titleLength(title))
+        assertTrue(AssignmentValidator.validate(title, future, now).isValid)
+        assertFalse(AssignmentValidator.validate(title + "😀", future, now).isValid)
+    }
+
     @Test fun overdueIsWarningOnly() {
         val result = AssignmentValidator.validate("Lab 4", now.minusSeconds(1), now)
         assertNotNull(result.dueAtWarning)

@@ -106,7 +106,7 @@ fun EditorScreen(
                                 singleLine = true,
                                 enabled = enabled,
                                 isError = state.validation.titleError != null,
-                                supportingText = { Text(state.validation.titleError ?: "${state.title.trim().length}/100") },
+                                supportingText = { Text(state.validation.titleError ?: "${AssignmentValidator.titleLength(state.title)}/100") },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             CourseField(state, onCourseChange, enabled)
@@ -165,6 +165,9 @@ private fun CourseField(state: EditorUiState, onCourseChange: (String?) -> Unit,
             readOnly = true,
             enabled = canChange,
             label = { Text("Môn / lớp") },
+            supportingText = if (state.isEditing) {
+                { Text("Không thể đổi môn/lớp của bài đã tạo") }
+            } else null,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded && canChange) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = canChange).fillMaxWidth(),
         )
